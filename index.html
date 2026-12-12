@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gelo Cristal Logística</title>
-<meta name="claude:search" content="Aplicativo logístico de uma fábrica de gelo em cubo e escama: cadastro de clientes por bairro e tratamento, veículos e motoristas, pedidos por embalagem, rotas com ordem automática por horário e prioridade, encaixe de pedidos urgentes, paradas extras, carga por veículo, custo por entrega, combustível e manutenção. Tem telas para quem recebe pedidos, para a administração e para o motorista. Visual azul-marinho e azul-gelo. Também conhecido como roteirizador, gestão de frota ou controle de entregas.">
+<meta name="claude:search" content="Aplicativo logístico de uma fábrica de gelo em cubo: cadastro de clientes por bairro e tratamento, veículos e motoristas, pedidos por embalagem, rotas com ordem automática por horário e prioridade, encaixe de pedidos urgentes, paradas extras, carga por veículo, custo por entrega, combustível e manutenção. Tem telas para quem recebe pedidos, para a administração e para o motorista. Visual azul-marinho e azul-gelo. Também conhecido como roteirizador, gestão de frota ou controle de entregas.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="Gelo Cristal"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0B1F4B">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
@@ -196,6 +196,8 @@ const ST={aberto:'Aberto',entregue:'Entregue',falhou:'Falhou'};
 const TABS={hoje:'Pedidos do dia',novo:'Novo pedido',clientes:'Clientes',mais:'Mais',mapa:'Mapa',painel:'Resumo',pedidos:'Todos os pedidos',rotas:'Rotas',custos:'Custos',cadastros:'Frota e ajustes',motorista:'Minha rota'};
 const PERF={adm:['hoje','novo','clientes','mais','rotas','mapa','painel','pedidos','custos','cadastros','motorista'],sec:['hoje','novo','clientes','mais','rotas','mapa','painel','pedidos','custos'],mot:['motorista']};
 const EMB=[['c1','Cubo 1 kg',1,'cubo'],['c3','Cubo 3 kg',3,'cubo'],['c11','Cubo 11 kg',11,'cubo'],['e1','Escama 1 kg',1,'escama'],['e3','Escama 3 kg',3,'escama'],['e11','Escama 11 kg',11,'escama']];
+/* Escama saiu de linha: some dos formulários, mas pedidos antigos com escama continuam aparecendo certo */
+const EMBV=EMB.filter(e=>e[3]==='cubo');
 const itensTxt=it=>EMB.filter(e=>num((it||{})[e[0]])).map(e=>num(it[e[0]])+'× '+e[1]).join(', ');
 const COLS=['clientes','pedidos','cargas','veiculos','motoristas','rotas','abast','manut','config','eventos','usuarios','posicoes'];
 
@@ -463,7 +465,7 @@ function rPainel(){
       ${Object.keys(SET).map(s=>`<div class="bar"><span>${esc(SET[s])}</span><i style="width:${100*(bys[s]||0)/mx}%"></i><em>${bys[s]||0}</em></div>`).join('')}</div>
     <div class="card"><h3>Clientes por região</h3><p class="sm" style="margin:4px 0 8px">Pelo bairro ou município, como na carteira por bairros.</p>
       ${Object.keys(REG).map(s=>`<div class="bar"><span>${esc(REG[s])}</span><i style="width:${100*(byr[s]||0)/mr}%"></i><em>${byr[s]||0}</em></div>`).join('')}</div>
-    <div class="card"><h3>Kg do dia por região</h3><p class="sm" style="margin:4px 0 8px">Cubo e escama somados.</p>
+    <div class="card"><h3>Kg do dia por região</h3>
       ${ps.length?Object.keys(REG).filter(s=>kgs[s]).map(s=>`<div class="bar"><span>${esc(REG[s])}</span><i style="width:${100*kgs[s]/mk}%"></i><em>${kg(kgs[s])}</em></div>`).join(''):'<div class="empty">Sem pedidos neste dia.</div>'}</div>
   </div>`;
   const ic=$('#impcli');if(ic)ic.onchange=e=>{const f=e.target.files[0];if(f)importarClientes(f)};
@@ -566,9 +568,8 @@ function rNovo(){
    :`<input id="npq" class="bigin" placeholder="Digite o nome do cliente" value="${esc(NP.q)}" autocomplete="off" enterkeyhint="search"><div id="npres">${npResults()}</div>`}
   </section>
   <section class="card sec" ${c?'':'style="opacity:.5"'}><h3>2. Quantos sacos?</h3>
-   <p class="gl">Gelo em cubo</p>${grp('cubo')}
-   <p class="gl">Gelo em escama</p>${grp('escama')}
-   <div class="npt" id="npt">${L.sac?`${L.sac} sacos · ${kg(L.cubo+L.escama)}`:'Nenhum saco ainda'}</div>
+   ${grp('cubo')}${EMB.some(e=>e[3]==='escama'&&num(NP.it[e[0]]))?grp('escama'):''}
+   <div class="npt" id="npt">${L.sac?`${L.sac} ${L.sac===1?'saco':'sacos'} · ${kg(L.cubo+L.escama)}`:'Nenhum saco ainda'}</div>
   </section>
   <section class="card sec" ${c?'':'style="opacity:.5"'}><h3>3. Valor e observação</h3>
    <div class="f" style="margin-top:8px"><label>Valor total (R$)<input id="npval" class="bigin" inputmode="decimal" placeholder="0,00" value="${esc(NP.val)}"></label><p class="sm all" id="npmed" style="margin:0"></p>
@@ -585,7 +586,7 @@ function rNovo(){
   bindRes();
   const tr=$('#nptroca');if(tr)tr.onclick=()=>{NP.cli='';rNovo();setTimeout(()=>$('#npq')&&$('#npq').focus(),0)};
   const rp=$('#nprep');if(rp)rp.onclick=()=>{NP.it=Object.assign({},last.itens);if(last.precos)NP.pr=Object.fromEntries(Object.entries(last.precos).map(([k,v])=>[k,String(v).replace('.',',')]));if(!NP.valMan&&last.valor)NP.val=String(last.valor).replace('.',',');rNovo()};
-  const upd=()=>{const L=npCalc();$('#npt').textContent=L.sac?`${L.sac} sacos · ${kg(L.cubo+L.escama)}`:'Nenhum saco ainda';if(!NP.valMan){NP.val=L.val?L.val.toFixed(2).replace('.',','):'';$('#npval').value=NP.val}medTxt()};
+  const upd=()=>{const L=npCalc();$('#npt').textContent=L.sac?`${L.sac} ${L.sac===1?'saco':'sacos'} · ${kg(L.cubo+L.escama)}`:'Nenhum saco ainda';if(!NP.valMan){NP.val=L.val?L.val.toFixed(2).replace('.',','):'';$('#npval').value=NP.val}medTxt()};
   const medTxt=()=>{const L=npCalc(),v=num(NP.val),el=$('#npmed');if(!el)return;el.textContent=L.sac&&v?(NP.valMan?`${brl(v)} ÷ ${L.sac} sacos = ${brl(v/L.sac)} por saco (média)`:`Calculado pelo preço de cada saco${L.semPr?` · ${L.semPr} saco(s) sem preço`:''}`):'Coloque o preço de cada saco (no passo 2) ou só o valor total aqui.'};medTxt();
   $$('[data-pr]').forEach(i=>i.oninput=()=>{NP.pr[i.dataset.pr]=i.value;NP.valMan=false;upd()});
   const setQ=(k,v)=>{v=Math.max(0,Math.round(v));if(v)NP.it[k]=v;else delete NP.it[k];const i=$(`[data-q="${k}"]`);if(i)i.value=v||'';upd()};
@@ -764,7 +765,7 @@ function rPedidos(){
   <h2>Pedidos de ${dataBR(dia)}</h2>
   <form class="card sec f" id="fped" style="margin-top:16px">
     <label class="w2">Cliente<input id="pcli" list="dlcli" placeholder="Digite o nome do cliente" required autocomplete="off"></label>
-    ${EMB.map(e=>`<label>${e[1]} (sacos)<input data-emb="${e[0]}" inputmode="numeric" placeholder="0"></label>`).join('')}
+    ${EMBV.map(e=>`<label>${e[1]} (sacos)<input data-emb="${e[0]}" inputmode="numeric" placeholder="0"></label>`).join('')}
     <label>Total<input id="ptot" readonly tabindex="-1" placeholder="0 kg"></label>
     <label>Valor (R$)<input id="pval" inputmode="decimal" placeholder="0,00"></label>
     <label>Janela de entrega<input id="pjan" placeholder="ex.: 7h às 10h"></label>
@@ -776,9 +777,9 @@ function rPedidos(){
   </form>
   <div class="row sec"><h3 class="sp">${ps.length} pedidos · ${kg(tot)} · ${brl(val)}</h3>
     <label>Repetir pedidos do dia<input type="date" id="rdia" style="width:auto"></label><button class="g" id="rep">Copiar para ${dataBR(dia)}</button></div>
-  <div class="card" style="margin-top:10px">${ps.length?`<table class="stack"><thead><tr><th>Cliente</th><th>Bairro</th><th class="n">Cubo</th><th class="n">Escama</th><th class="n">Valor</th><th>Veículo</th><th>Situação</th><th></th></tr></thead><tbody>
+  <div class="card" style="margin-top:10px">${ps.length?`<table class="stack"><thead><tr><th>Cliente</th><th>Bairro</th><th class="n">Kg</th><th class="n">Valor</th><th>Veículo</th><th>Situação</th><th></th></tr></thead><tbody>
   ${ps.map(p=>{const c=CM[p.cliente]||{nome:'(cliente removido)'},v=S.veiculos[p.veiculo];return `<tr><td>${p.prio?'<span class="chip b">PRIORIDADE</span> ':''}<b>${esc(c.nome)}</b><div class="sm">${esc(itensTxt(p.itens))}</div><div class="sm">${esc(p.janela||'')}${p.obs?' · '+esc(p.obs):''}</div>${temEnd(c)?'':'<span class="chip b">sem endereço</span> '}${pkg(p)<min?'<span class="chip w">pedido pequeno</span>':''}</td>
-   <td>${esc(locTxt(c))}<div class="sm">${esc(REG[c.setor||''])}</div>${trChip(c)}</td><td class="n">${kg(num(p.cubo))}</td><td class="n">${kg(num(p.escama))}</td><td class="n">${brl(num(p.valor))}</td>
+   <td>${esc(locTxt(c))}<div class="sm">${esc(REG[c.setor||''])}</div>${trChip(c)}</td><td class="n">${kg(pkg(p))}</td><td class="n">${brl(num(p.valor))}</td>
    <td>${v?esc(v.nome):'<span class="sm">—</span>'}</td>
    <td><select data-st="${esc(p.id)}" aria-label="Situação">${Object.entries(ST).map(([k,l])=>`<option value="${k}" ${p.status===k?'selected':''}>${l}</option>`).join('')}</select></td>
    <td><div class="row" style="gap:6px"><button class="s ${p.prio?'r':'g'}" data-prio="${esc(p.id)}">${p.prio?'Tirar prioridade':'Prioridade'}</button><button class="s r" data-delp="${esc(p.id)}">Excluir</button></div></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Nenhum pedido neste dia. Lance acima ou copie os pedidos de outro dia.</div>'}</div>`;
@@ -825,7 +826,7 @@ function cargaHTML(v,I){
   const rows=EMB.filter(e=>ped[e[0]]||num(car[e[0]])||num(vol[e[0]]));
   return `<details class="carga" style="margin-top:12px" ${tem?'open':''}><summary style="cursor:pointer;font-weight:700;min-height:32px">Carga do veículo: ${tem?kg(kgOf(car))+' carregados':'registrar o que saiu'}</summary>
   <table class="stack" style="margin-top:6px"><thead><tr><th>Embalagem</th><th class="n">Pedidos</th><th>Carregado</th><th class="n">Entregue</th><th>Voltou</th></tr></thead><tbody>
-  ${(rows.length?rows:EMB).map(e=>`<tr><td>${e[1]}</td><td class="n">${ped[e[0]]}</td><td><input data-car="${esc(v.id)}|${e[0]}" inputmode="numeric" value="${num(car[e[0]])||''}" placeholder="${ped[e[0]]}" style="max-width:110px"></td><td class="n">${ent[e[0]]}</td><td><input data-vol="${esc(v.id)}|${e[0]}" inputmode="numeric" value="${num(vol[e[0]])||''}" placeholder="0" style="max-width:110px"></td></tr>`).join('')}</tbody></table>
+  ${(rows.length?rows:EMBV).map(e=>`<tr><td>${e[1]}</td><td class="n">${ped[e[0]]}</td><td><input data-car="${esc(v.id)}|${e[0]}" inputmode="numeric" value="${num(car[e[0]])||''}" placeholder="${ped[e[0]]}" style="max-width:110px"></td><td class="n">${ent[e[0]]}</td><td><input data-vol="${esc(v.id)}|${e[0]}" inputmode="numeric" value="${num(vol[e[0]])||''}" placeholder="0" style="max-width:110px"></td></tr>`).join('')}</tbody></table>
   <div class="cost"><span>Pedidos<b>${kg(kgOf(ped))}</b></span><span>Reserva levada<b>${tem?kg(kgOf(car)-kgOf(ped)):'—'}</b></span><span>Entregue<b>${kg(kgOf(ent))}</b></span><span>Voltou<b>${kg(kgOf(vol))}</b></span><span>Sem explicação<b>${tem?kg(dif):'—'}</b></span></div>
   ${tem&&dif>0?`<p class="sm" style="margin:6px 0 0"><span class="chip w">${kg(dif)} sem explicação</span> Pode ser venda avulsa, perda, derretimento ou erro de contagem.</p>`:''}
   <div class="row" style="margin-top:8px"><button class="s g" data-carped="${esc(v.id)}">Carregado = pedidos</button></div></details>`;
@@ -1044,7 +1045,7 @@ function editCli(c){
    <label>Horário de recebimento<input name="janela" value="${esc(c.janela)}" placeholder="ex.: 7h às 10h"></label>
    <label>Dias preferidos<input name="dias" value="${esc(c.dias)}" placeholder="ex.: seg, qua, sex"></label>
    <p class="all gl" style="margin:6px 0 0">Preço por saco deste cliente (opcional)</p>
-   ${EMB.map(e=>`<label>${e[1]} (R$)<input name="pc_${e[0]}" inputmode="decimal" placeholder="${num((cfg().precos||{})[e[0]])?'padrão '+num((cfg().precos||{})[e[0]]).toFixed(2).replace('.',','):'0,00'}" value="${num((c.precos||{})[e[0]])?num(c.precos[e[0]]).toFixed(2).replace('.',','):''}"></label>`).join('')}
+   ${EMBV.map(e=>`<label>${e[1]} (R$)<input name="pc_${e[0]}" inputmode="decimal" placeholder="${num((cfg().precos||{})[e[0]])?'padrão '+num((cfg().precos||{})[e[0]]).toFixed(2).replace('.',','):'0,00'}" value="${num((c.precos||{})[e[0]])?num(c.precos[e[0]]).toFixed(2).replace('.',','):''}"></label>`).join('')}
    <label class="all">Observações (acesso, doca, referência)<textarea name="obs">${esc(c.obs)}</textarea></label>
   </div>
   <label class="ck"><input type="checkbox" name="confirmado" ${c.confirmado?'checked':''}> Endereço confirmado com o cliente</label>
@@ -1129,7 +1130,7 @@ function rCad(){
     <label>Tempo por entrega (min)<input name="serv" inputmode="decimal" value="${c.serv||10}"></label>
     <label class="ck"><input type="checkbox" name="volta" ${c.volta?'checked':''}> Rota volta à fábrica</label>
     <h3 class="all" style="margin-top:8px">Preço por saco (preenche o valor do pedido sozinho)</h3>
-    ${EMB.map(e=>`<label>${e[1]} (R$)<input name="pr_${e[0]}" inputmode="decimal" value="${num((c.precos||{})[e[0]])||''}" placeholder="0,00"></label>`).join('')}
+    ${EMBV.map(e=>`<label>${e[1]} (R$)<input name="pr_${e[0]}" inputmode="decimal" value="${num((c.precos||{})[e[0]])||''}" placeholder="0,00"></label>`).join('')}
     <button>Salvar</button>
     <p class="sm all" style="margin:0">Custo da rota = km ÷ km/L × diesel + equipe e fixos + km × desgaste. Valores iniciais são da simulação do projeto: troque pelos reais. Sem km real, a distância é estimada em linha reta × fator.</p>
   </form>
@@ -1169,7 +1170,7 @@ function rCad(){
   const csv=rows=>rows.map(r=>r.map(x=>{const s=String(x??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n');
   $('#bkj').onclick=()=>{const o={versao:2,gerado:new Date().toISOString()};COLS.forEach(c=>o[c]=S[c]);save('gelo-cristal-backup-'+today()+'.json',JSON.stringify(o,null,1),'application/json')};
   $('#bkc').onclick=()=>save('gelo-cristal-clientes-'+today()+'.csv','﻿'+csv([['Código','Nome','Categoria','Tratamento','Rede','Endereço','Bairro','Cidade','Região','Confirmado','Coordenadas','Contato','Telefone','Janela','Observações']].concat(CL.map(c=>[c.id,c.nome,c.cat,SET[c.classe||''],c.rede,c.end,c.bairro,c.cidade,REG[c.setor||''],c.confirmado?'sim':'não',c.coord,c.contato,c.tel,c.janela,c.obs]))),'text/csv');
-  $('#bkp').onclick=()=>save('gelo-cristal-pedidos-'+today()+'.csv','﻿'+csv([['Data','Código','Cliente','Sacos','Cubo kg','Escama kg','Valor','Janela','Veículo','Situação','Obs']].concat(Object.values(S.pedidos).sort((a,b)=>a.data.localeCompare(b.data)).map(p=>[p.data,p.cliente,(CM[p.cliente]||{}).nome,itensTxt(p.itens),p.cubo,p.escama,String(num(p.valor)).replace('.',','),p.janela,(S.veiculos[p.veiculo]||{}).nome,ST[p.status],p.obs]))),'text/csv');
+  $('#bkp').onclick=()=>save('gelo-cristal-pedidos-'+today()+'.csv','﻿'+csv([['Data','Código','Cliente','Sacos','Kg','Valor','Janela','Veículo','Situação','Obs']].concat(Object.values(S.pedidos).sort((a,b)=>a.data.localeCompare(b.data)).map(p=>[p.data,p.cliente,(CM[p.cliente]||{}).nome,itensTxt(p.itens),pkg(p),String(num(p.valor)).replace('.',','),p.janela,(S.veiculos[p.veiculo]||{}).nome,ST[p.status],p.obs]))),'text/csv');
   $('#bki').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const j=JSON.parse(await fl.text());let n=0;
     for(const col of COLS)for(const [id,o] of Object.entries(j[col]||{}))if(o&&typeof o==='object'){await put(col,id,o);n++}
     toast(n+' registros restaurados.')}catch(err){toast('Arquivo de backup inválido.')}};
