@@ -370,6 +370,8 @@ function render(){
   $('#nav').innerHTML=nk.length>1?nk.map(k=>`<a href="#${k}" ${k===act?'aria-current="page"':''} class="${k==='novo'?'nv':''}">${svgI(k)}<span>${NAVL[k]}</span></a>`).join(''):'';
   if(!nk.includes(v)&&nk.length>1)$('#view').dataset.sub='1';else delete $('#view').dataset.sub;
   ({hoje:rHoje,novo:rNovo,mais:rMais,mapa:rMapa,painel:rPainel,pedidos:rPedidos,rotas:rRotas,clientes:rClientes,custos:rCustos,cadastros:rCad,motorista:rMot})[v]();
+  if(isAdm&&perfil!=='adm'&&!$('#view .vadm'))$('#view').insertAdjacentHTML('afterbegin',`<div class="note vadm" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sp">Você está vendo o app como <b>${perfil==='mot'?'motorista':'gerência'}</b>.</span><button class="s" id="voltadm">Voltar para administração</button></div>`);
+  {const va=$('#voltadm');if(va)va.onclick=()=>{perfil='adm';render.ver='adm';pref.perfil='adm';savePref();$('#perfil').value='adm';location.hash='hoje';render()}}
   if($('#view').dataset.sub&&!$('#view .voltar'))$('#view').insertAdjacentHTML('afterbegin','<a class="voltar" href="#mais">‹ Voltar</a>');
   skRO.disconnect();$$('.sk').forEach(el=>skRO.observe(el));drawSketches();
 }
@@ -987,7 +989,7 @@ async function save(filename,text,type){
 /* início */
 $('#dia').value=dia;$('#dia').onchange=e=>{dia=e.target.value||today();render()};
 const setDia=d=>{dia=d;$('#dia').value=d;render()};$('#dprev').onclick=()=>setDia(addDia(dia,-1));$('#dnext').onclick=()=>setDia(addDia(dia,1));$('#dhoje').onclick=()=>setDia(today());
-$('#perfil').value=perfil;$('#perfil').onchange=e=>{if(!isAdm)return;perfil=e.target.value;pref.perfil=perfil;savePref();location.hash='';render()};
+$('#perfil').value=perfil;$('#perfil').onchange=e=>{if(!isAdm)return;perfil=e.target.value;render.ver=perfil;if(!FBM){pref.perfil=perfil;savePref()}location.hash='';render()};
 addEventListener('hashchange',render);
 $('#sair').onclick=()=>{if(FBM){if(auth)auth.signOut();return}if(!isAdm)return;perfil='';pref.perfil='';savePref();render()};
 if(FBM)$('#sair').textContent='Sair';
@@ -1031,7 +1033,7 @@ async function bootFB(){
     try{const d=await ref.get();if(!d.exists)await ref.set({nome:rAuth.nome||u.displayName||u.email,email:u.email,role:'pendente',pedido:pendPerfil||'',criado:new Date().toISOString()})}catch(e){}
     let tentei=false;
     unsubMe=ref.onSnapshot(s=>{ME=s.data()||{role:'pendente',nome:u.email};
-      isAdm=ME.role==='adm';perfil=ME.role==='adm'?(pref.perfil&&pref.perfil!==''?pref.perfil:'adm'):ME.role==='ger'?'sec':ME.role==='mot'?'mot':'';
+      isAdm=ME.role==='adm';perfil=ME.role==='adm'?((render.ver&&['adm','sec','mot'].includes(render.ver))?render.ver:'adm'):ME.role==='ger'?'sec':ME.role==='mot'?'mot':'';
       $('#perfil').closest('label').hidden=!isAdm;$('#perfil').value=perfil||'adm';
       if(ME.role!=='pendente'){$('#status').className='note';$('#status').textContent=`${ME.nome} · ${ROLEL[ME.role]}`;
         subscribe(ME.role==='mot'?['clientes','pedidos','veiculos','motoristas','rotas','config']:ME.role==='ger'?COLS.filter(c=>c!=='usuarios'):COLS)}
