@@ -119,6 +119,7 @@ pre,.scroll{overflow-x:auto}
 .prmini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.prmini>div{display:grid;gap:2px;padding:8px;border-radius:12px;background:var(--bg)}.prmini>div.ok{background:#D1FAE5}.prmini b{font-size:22px}.prmini small{font-size:13px;color:#64748b}.prmini span{font-size:12px;font-weight:700}
 .qrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.qrow>b{font-size:18px;min-width:34px;color:#0EA5E9}
 .tgl{display:flex;gap:12px;align-items:center;font-weight:400}.tgl input{width:26px;height:26px;flex:none}
+.cgmini{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;padding:12px 14px}
 /* ===== layout simplificado ===== */
 body{font-size:16.5px}
 .dnav{display:flex;gap:6px;align-items:end}.dnav>button{background:#132F6B;color:#fff;min-width:44px;font-size:22px;padding:6px 10px}.dnav #dhoje{font-size:14px}
@@ -202,8 +203,8 @@ const trChip=c=>c&&c.classe?`<span class="chip ${c.classe==='A'?'ok':''}">${esc(
 const CATS=['Mercado','Posto','Restaurante','Bar / bebidas','Distribuidora','Padaria','Açougue / peixe','Instituição','Eventos','Pessoa / consumidor','A confirmar'];
 const SIT={WEB:'Achado na web',PDF:'Do PDF original','POSSÍVEL':'Possível unidade',PENDENTE:'Sem endereço',INTERNO:'Pedir ao cliente',MANUAL:'Digitado'};
 const ST={aberto:'Aberto',entregue:'Entregue',falhou:'Falhou'};
-const TABS={hoje:'Pedidos do dia',novo:'Novo pedido',clientes:'Clientes',mais:'Mais',mapa:'Mapa',painel:'Resumo',pedidos:'Todos os pedidos',rotas:'Rotas',custos:'Custos',cadastros:'Frota e ajustes',motorista:'Minha rota',producao:'Produção'};
-const PERF={adm:['hoje','novo','clientes','mais','rotas','mapa','painel','pedidos','custos','cadastros','motorista','producao'],prod:['producao'],sec:['hoje','novo','clientes','mais','rotas','mapa','painel','pedidos','custos'],mot:['motorista']};
+const TABS={hoje:'Pedidos do dia',novo:'Novo pedido',clientes:'Clientes',mais:'Mais',mapa:'Mapa',painel:'Resumo',pedidos:'Todos os pedidos',rotas:'Rotas',custos:'Custos',cadastros:'Frota e ajustes',motorista:'Minha rota',producao:'Produção',cargas:'Cargas'};
+const PERF={adm:['hoje','novo','cargas','clientes','mais','rotas','mapa','painel','pedidos','custos','cadastros','motorista','producao'],prod:['producao'],sec:['hoje','novo','cargas','clientes','mais','rotas','mapa','painel','pedidos','custos'],mot:['motorista']};
 const EMB=[['c1','Cubo 1 kg',1,'cubo'],['c3','Cubo 3 kg',3,'cubo'],['c11','Cubo 11 kg',11,'cubo'],['e1','Escama 1 kg',1,'escama'],['e3','Escama 3 kg',3,'escama'],['e11','Escama 11 kg',11,'escama']];
 /* Escama saiu de linha: some dos formulários, mas pedidos antigos com escama continuam aparecendo certo */
 const EMBV=EMB.filter(e=>e[3]==='cubo');
@@ -410,10 +411,10 @@ function rHome(){
 function render(){
   refreshCl();if(FBM&&!ME){rAuth();return}if(FBM&&ME.role==='pendente'){rEspera();return}if(!perfil){rHome();return}$('#status').hidden=false;$('.ctl').style.display='';const v=view();
   if(v!=='novo'&&NP&&NP.edit)NP=null;
-  let nk=(NAVK[perfil]||NAVK.adm);if(perfil==='adm'&&(fazProd()||fazEnt()))nk=['hoje','novo'].concat(fazProd()?['producao']:[],fazEnt()?['motorista']:[],['clientes','mais']);const act=nk.includes(v)?v:'mais';document.body.classList.toggle('mnav',nk.length>1);
+  let nk=(NAVK[perfil]||NAVK.adm);if(perfil==='adm'&&(fazProd()||fazEnt()))nk=['hoje','novo','cargas'].concat(fazProd()?['producao']:[],fazEnt()?['motorista']:[],fazProd()&&fazEnt()?[]:['clientes'],['mais']);const act=nk.includes(v)?v:'mais';document.body.classList.toggle('mnav',nk.length>1);
   $('#nav').innerHTML=nk.length>1?nk.map(k=>`<a href="#${k}" ${k===act?'aria-current="page"':''} class="${k==='novo'?'nv':''}">${svgI(k)}<span>${NAVL[k]}</span></a>`).join(''):'';
   if(!nk.includes(v)&&nk.length>1)$('#view').dataset.sub='1';else delete $('#view').dataset.sub;
-  ({hoje:rHoje,novo:rNovo,mais:rMais,mapa:rMapa,painel:rPainel,pedidos:rPedidos,rotas:rRotas,clientes:rClientes,custos:rCustos,cadastros:rCad,motorista:rMot,producao:rProd})[v]();
+  ({hoje:rHoje,novo:rNovo,mais:rMais,mapa:rMapa,painel:rPainel,pedidos:rPedidos,rotas:rRotas,clientes:rClientes,custos:rCustos,cadastros:rCad,motorista:rMot,producao:rProd,cargas:rCargas})[v]();
   if(isAdm&&perfil!=='adm'&&!$('#view .vadm'))$('#view').insertAdjacentHTML('afterbegin',`<div class="note vadm" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sp">Você está vendo o app como <b>${perfil==='mot'?'motorista':perfil==='prod'?'produção':'gerência'}</b>.</span><button class="s" id="voltadm">Voltar para administração</button></div>`);
   {const va=$('#voltadm');if(va)va.onclick=()=>{perfil='adm';render.ver='adm';pref.perfil='adm';savePref();$('#perfil').value='adm';location.hash='hoje';render()}}
   if($('#view').dataset.sub&&!$('#view .voltar'))$('#view').insertAdjacentHTML('afterbegin','<a class="voltar" href="#mais">‹ Voltar</a>');
@@ -488,13 +489,14 @@ const IC={hoje:'<path d="M7 4v3M17 4v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-
  novo:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
  clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-3-1.6-5.2-4-5.8"/>',
  mais:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+ cargas:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
  producao:'<path d="M12 3v7"/><path d="M8.5 7.5L12 11l3.5-3.5"/><rect x="4" y="13" width="16" height="8" rx="2"/><path d="M8 17h8"/>',
  motorista:'<rect x="2" y="7" width="12" height="9" rx="1.5"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.mais}</svg>`;
-const NAVK={adm:['hoje','novo','clientes','mais'],prod:['producao'],sec:['hoje','novo','clientes','mais'],mot:['motorista']};
+const NAVK={adm:['hoje','novo','cargas','clientes','mais'],prod:['producao'],sec:['hoje','novo','clientes','mais'],mot:['motorista']};
 const fazProd=()=>FBM?!!(ME&&ME.producao):!!pref.producao;
 const fazEnt=()=>FBM?!!(ME&&ME.entregas):!!pref.entregas;
-const NAVL={producao:'Produção',hoje:'Hoje',novo:'Novo pedido',clientes:'Clientes',mais:'Mais',motorista:'Minha rota'};
+const NAVL={cargas:'Cargas',producao:'Produção',hoje:'Hoje',novo:'Novo pedido',clientes:'Clientes',mais:'Mais',motorista:'Minha rota'};
 function impBox(){return FBM&&isAdm&&!Object.keys(S.clientes).length?`<div class="note w big" style="display:grid;gap:10px"><b style="font-size:17px">A lista de clientes está vazia.</b><span>Toque no botão e escolha o arquivo <b>clientes.json</b> para trazer os 320 clientes de uma vez.</span><label class="btn" style="justify-self:start">Importar clientes.json<input type="file" id="impcli2" accept=".json,application/json" hidden></label><span class="sm" id="impst"></span></div>`:''}
 function bindImp(){const ic=$('#impcli2');if(ic)ic.onchange=e=>{const f=e.target.files[0];if(f)importarClientes(f)}}
 
@@ -506,7 +508,7 @@ function rHoje(){
   const val=ps.reduce((a,p)=>a+num(p.valor),0),sacos=ps.reduce((a,p)=>a+sacosDe(p),0);
   const cgs=cargasDia(dia),cgIds=new Set(cgs.map(c=>c.id));
   const soltos=ps.filter(p=>!cgIds.has(p.carga)),soltAb=soltos.filter(p=>p.status==='aberto'),soltDone=soltos.filter(p=>p.status!=='aberto');
-  const ms=Object.values(S.motoristas).filter(m=>m.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  if(HJ.modo&&!soltAb.length){HJ.modo=false;HJ.sel.clear()}
   const card=p=>{const c=CM[p.cliente]||{nome:'(cliente removido)'},sel=HJ.sel.has(p.id);
     return `<article class="pc ${p.status} ${HJ.modo?'selm':''} ${sel?'sel':''}" data-card="${esc(p.id)}">${HJ.modo?`<span class="ck2">${sel?'✓':''}</span>`:''}<div class="pch"><b>${esc(c.nome)}</b>${p.valor?`<span class="pv">${brl(num(p.valor))}</span>`:''}</div>
     <div class="pit">${esc(itensTxt(p.itens)||kg(pkg(p)))}</div>
@@ -514,14 +516,6 @@ function rHoje(){
     ${p.obs?`<div class="sm">📝 ${esc(p.obs)}</div>`:''}
     <div>${p.prio?'<span class="chip b">URGENTE</span> ':''}${temEnd(c)?'':'<span class="chip w">sem endereço</span> '}${p.status==='entregue'?`<span class="chip ok">✓ Entregue${p.hora?' às '+esc(p.hora):''}${motDoPed(p)?' por '+esc(nomeM(motDoPed(p))):''}</span>`:''}${p.status==='falhou'?'<span class="chip b">Não entregue</span>':''}</div>
     ${HJ.modo?'':`<div class="pact">${p.status==='aberto'?`<button class="ok" data-hok="${esc(p.id)}">✓ Entregue</button><button class="g" data-hfa="${esc(p.id)}">Não entregou</button>`:`<button class="g" data-hab="${esc(p.id)}">Voltar para "a entregar"</button>`}<button class="g" data-hed="${esc(p.id)}">Editar</button></div>`}</article>`};
-  const cgCard=cg=>{const L=pedsCarga(cg.id),feitas=L.filter(p=>p.status!=='aberto').length,sc=L.reduce((a,p)=>a+sacosDe(p),0),kgT=L.reduce((a,p)=>a+pkg(p),0),
-      vid=cg.motorista?carroDoDia(cg.motorista):'',v=S.veiculos[vid],st=cgStatus(cg),ord=ordemCarga(cg);
-    return `<div class="card cgc ${st.k}" data-cg="${esc(cg.id)}"><div class="row"><h3 class="sp">📦 Carga ${cg.num}</h3><span class="chip ${st.c}">${st.t}</span></div>
-    <label class="ql" style="margin-top:8px">Quem leva<select data-cgm="${esc(cg.id)}"><option value="">— o primeiro motorista que pegar —</option>${ms.map(m=>`<option value="${esc(m.id)}" ${cg.motorista===m.id?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></label>
-    <div class="sm" style="margin-top:6px">${cg.motorista?(v?'🚚 '+esc(v.nome)+' · ':'carro ainda não escolhido · '):''}${L.length} entrega(s) · ${sc} sacos · ${kg(kgT)}${v&&num(v.cap)&&kgT>num(v.cap)?' · <span class="chip b">passa da capacidade</span>':''}</div>
-    ${L.length?`<div class="cap"><i style="width:${100*feitas/L.length}%"></i></div>`:''}
-    <ol class="cgl">${ord.map(p=>{const c=CM[p.cliente]||{nome:'?'};return `<li class="${p.status}"><span class="sp"><b>${esc(c.nome)}</b> <span class="sm">${esc(itensTxt(p.itens))}</span>${p.status==='entregue'?` <span class="chip ok">✓ ${esc(p.hora||'')}</span>`:p.status==='falhou'?' <span class="chip b">não entregue</span>':''}${p.prio?' <span class="chip b">urgente</span>':''}</span>${p.status==='aberto'?`<button class="s g" data-cgx="${esc(p.id)}" aria-label="Tirar da carga">✕</button>`:''}</li>`}).join('')||'<li class="sm">Carga vazia.</li>'}</ol>
-    <div class="row" style="gap:8px;margin-top:10px"><button class="g" data-folha="${esc(cg.id)}">📋 Folha de carga</button>${feitas?'':`<button class="g" data-cgdel="${esc(cg.id)}">Desfazer carga</button>`}</div></div>`};
   $('#view').innerHTML=`${impBox()}${avisoBox()}
   <div class="row"><h2 class="sp" style="text-transform:capitalize">${esc(diaTxt(dia))}</h2></div>
   <div class="tots"><div><b>${ab.length}</b><span>a entregar</span></div><div><b>${ok.length}</b><span>entregues</span></div><div><b>${sacos}</b><span>sacos</span></div><div><b>${brl(val)}</b><span>total</span></div></div>
@@ -530,9 +524,9 @@ function rHoje(){
   ${soltAb.length?`<div class="row" style="margin-top:22px"><h3 class="sp" style="margin:0;font-size:18px">Pedidos fora de carga (${soltAb.length})</h3><button class="${HJ.modo?'g':''}" id="hdiv">${HJ.modo?'Cancelar':'📦 Montar carga'}</button></div>
    ${HJ.modo?'<p class="sm" style="margin:6px 0 0">Toque nos pedidos que vão no mesmo caminhão e depois em <b>Criar carga</b> embaixo.</p>':''}
    <div class="pl" style="margin-top:10px">${soltAb.map(card).join('')}</div>`:(ps.length&&!cgs.length?'':'')}
-  ${cgs.length&&!HJ.modo?`<h3 class="gh">Cargas de hoje (${cgs.length})</h3><div class="pl">${cgs.map(cgCard).join('')}</div>`:''}
+  ${cgs.length&&!HJ.modo?`<div class="row" style="margin-top:22px"><h3 class="sp" style="margin:0;font-size:18px">Cargas (${cgs.length})</h3><a class="btn g s" href="#cargas">Abrir Cargas →</a></div><div class="pl" style="margin-top:10px">${cgs.map(cg=>{const st=cgStatus(cg),vid=cg.motorista?carroDoDia(cg.motorista,cg.data):'',L=pedsCarga(cg.id);return `<a class="card cgmini" href="#cargas"><b>📦 Carga ${cg.num}</b><span class="sm sp">${cg.motorista?esc(nomeM(cg.motorista)):'sem motorista'}${vid?' · 🚚 '+esc(S.veiculos[vid].nome):''} · ${L.length} entrega(s)</span><span class="chip ${st.c}">${st.t}</span></a>`}).join('')}</div>`:''}
   ${soltDone.length&&!HJ.modo?`<details class="sec"><summary class="gh" style="cursor:pointer">Feitos fora de carga (${soltDone.length})</summary><div class="pl">${soltDone.map(card).join('')}</div></details>`:''}
-  ${HJ.modo?`<div class="divbar"><b>${HJ.sel.size} pedido(s) marcado(s)</b><div class="row" style="gap:6px"><button id="cgnova" ${HJ.sel.size?'':'disabled'}>📦 Criar Carga ${proxNum()}</button>${cgs.filter(c=>!cgDone(c)).map(c=>`<button class="g" data-cgadd="${esc(c.id)}" ${HJ.sel.size?'':'disabled'}>+ Carga ${c.num}</button>`).join('')}</div></div>`:''}`;
+  ${HJ.modo?`<div class="divbar"><div class="row"><b class="sp">${HJ.sel.size} pedido(s) marcado(s)</b><button class="s g" id="hcanc">Cancelar</button></div><div class="row" style="gap:6px"><button id="cgnova" ${HJ.sel.size?'':'disabled'}>📦 Criar Carga ${proxNum()}</button>${cgs.filter(c=>!cgDone(c)).map(c=>`<button class="g" data-cgadd="${esc(c.id)}" ${HJ.sel.size?'':'disabled'}>+ Carga ${c.num}</button>`).join('')}</div></div>`:''}`;
   bindImp();bindAviso();
   const st=(id,s)=>{const p=S.pedidos[id],old=Object.assign({},p);put('pedidos',id,Object.assign({},p,{status:s,hora:s==='entregue'?new Date().toTimeString().slice(0,5):p.hora}));if(s!=='aberto'&&p.veiculo&&S.veiculos[p.veiculo])evento(p.veiculo,'p:'+id,s==='entregue'?'ok':'falhou');return old};
   $$('[data-hok]').forEach(b=>b.onclick=()=>{const o=st(b.dataset.hok,'entregue');toast('Marcado como entregue.',()=>put('pedidos',o.id,o))});
@@ -541,13 +535,36 @@ function rHoje(){
   $$('[data-hed]').forEach(b=>b.onclick=()=>{NP=novoDe(S.pedidos[b.dataset.hed]);location.hash='novo'});
   const hd=$('#hdiv');if(hd)hd.onclick=()=>{HJ.modo=!HJ.modo;HJ.sel.clear();rHoje();if(HJ.modo)window.scrollTo({top:$('#hdiv').getBoundingClientRect().top+scrollY-80,behavior:'smooth'})};
   if(HJ.modo)$$('[data-card]').forEach(a=>a.onclick=()=>{const id=a.dataset.card;HJ.sel.has(id)?HJ.sel.delete(id):HJ.sel.add(id);const y=scrollY;rHoje();window.scrollTo(0,y)});
-  const nv=$('#cgnova');if(nv)nv.onclick=()=>{const n=novaCarga([...HJ.sel]);HJ.modo=false;HJ.sel.clear();rHoje();toast(`Carga ${n} montada. Agora escolha quem leva.`)};
-  $$('[data-cgadd]').forEach(b=>b.onclick=()=>{const cg=S.cargas[b.dataset.cgadd];addCarga([...HJ.sel],cg.id);HJ.modo=false;HJ.sel.clear();rHoje();toast(`Pedidos colocados na Carga ${cg.num}.`)});
-  $$('[data-cgm]').forEach(s=>s.onchange=()=>{const cg=S.cargas[s.dataset.cgm];setCargaMot(cg.id,s.value);toast(s.value?`Carga ${cg.num} com ${nomeM(s.value)}.`:`Carga ${cg.num} livre: o primeiro motorista que pegar leva.`)});
+  const hc=$('#hcanc');if(hc)hc.onclick=()=>{HJ.modo=false;HJ.sel.clear();rHoje()};
+  const nv=$('#cgnova');if(nv)nv.onclick=()=>{const n=novaCarga([...HJ.sel]);HJ.modo=false;HJ.sel.clear();toast(`Carga ${n} montada. Agora escolha o motorista e o caminhão.`);location.hash='cargas'};
+  $$('[data-cgadd]').forEach(b=>b.onclick=()=>{const cg=S.cargas[b.dataset.cgadd];addCarga([...HJ.sel],cg.id);HJ.modo=false;HJ.sel.clear();location.hash='cargas';toast(`Pedidos colocados na Carga ${cg.num}.`)});
+  const hr=$('#hrep');if(hr)hr.onclick=()=>{const ids=[];pedDia(prevDia(dia)).forEach(p=>{const n=Object.assign({},p,{id:uid(),data:dia,status:'aberto',veiculo:'',motorista:'',carga:'',hora:'',criado:new Date().toISOString()});delete n.entrega;delete n.hist;delete n.inicio;ids.push(n.id);put('pedidos',n.id,n)});toast(ids.length+' pedidos copiados. Ajuste o que mudou.',()=>ids.forEach(i=>del('pedidos',i)))};
+}
+function cgCard(cg,ms){const L=pedsCarga(cg.id),feitas=L.filter(p=>p.status!=='aberto').length,sc=L.reduce((a,p)=>a+sacosDe(p),0),kgT=L.reduce((a,p)=>a+pkg(p),0),
+      vid=cg.motorista?carroDoDia(cg.motorista):'',v=S.veiculos[vid],st=cgStatus(cg),ord=ordemCarga(cg);
+    return `<div class="card cgc ${st.k}" data-cg="${esc(cg.id)}"><div class="row"><h3 class="sp">📦 Carga ${cg.num}</h3><span class="chip ${st.c}">${st.t}</span></div>
+    <label class="ql" style="margin-top:8px">Quem leva<select data-cgm="${esc(cg.id)}"><option value="">— o primeiro motorista que pegar —</option>${ms.map(m=>`<option value="${esc(m.id)}" ${cg.motorista===m.id?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></label>
+    <label class="ql" style="margin-top:4px">Caminhão<select data-cgv="${esc(cg.id)}" ${cg.motorista?'':'disabled'}><option value="">${cg.motorista?'— escolher caminhão —':'escolha o motorista primeiro'}</option>${Object.values(S.veiculos).filter(x=>x.ativo!==false).map(x=>{const r=S.rotas[rid(cg.data,x.id)]||{},o=r.motorista&&r.motorista!==cg.motorista?nomeM(r.motorista):'';return `<option value="${esc(x.id)}" ${vid===x.id?'selected':''}>${esc(x.nome)}${x.placa?' · '+esc(x.placa):''}${o?' (com '+esc(o)+')':''}${x.sit&&x.sit!=='Disponível'?' — '+esc(x.sit):''}</option>`}).join('')}</select></label>
+    <div class="sm" style="margin-top:6px">${L.length} entrega(s) · ${sc} sacos · ${kg(kgT)}${v&&num(v.cap)&&kgT>num(v.cap)?' · <span class="chip b">passa da capacidade</span>':''}</div>
+    ${L.length?`<div class="cap"><i style="width:${100*feitas/L.length}%"></i></div>`:''}
+    <ol class="cgl">${ord.map(p=>{const c=CM[p.cliente]||{nome:'?'};return `<li class="${p.status}"><span class="sp"><b>${esc(c.nome)}</b> <span class="sm">${esc(itensTxt(p.itens))}</span>${p.status==='entregue'?` <span class="chip ok">✓ ${esc(p.hora||'')}</span>`:p.status==='falhou'?' <span class="chip b">não entregue</span>':''}${p.prio?' <span class="chip b">urgente</span>':''}</span>${p.status==='aberto'?`<button class="s g" data-cgx="${esc(p.id)}" aria-label="Tirar da carga">✕</button>`:''}</li>`}).join('')||'<li class="sm">Carga vazia.</li>'}</ol>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="g" data-folha="${esc(cg.id)}">📋 Folha de carga</button>${feitas?'':`<button class="g" data-cgdel="${esc(cg.id)}">Desfazer carga</button>`}</div></div>`}
+
+function rCargas(){
+  const cgs=cargasDia(dia),ms=Object.values(S.motoristas).filter(m=>m.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const soltos=pedDia(dia).filter(p=>p.status==='aberto'&&!(p.carga&&S.cargas[p.carga])).length;
+  $('#view').innerHTML=`<div class="row"><h2 class="sp" style="text-transform:capitalize">Cargas · ${esc(diaTxt(dia))}</h2></div>
+  ${soltos?`<a class="note w" href="#hoje" style="display:block;text-decoration:none;margin-top:10px">${soltos} pedido(s) ainda fora de carga. <b>Montar carga →</b></a>`:''}
+  ${cgs.length?`<div class="pl" style="margin-top:12px">${cgs.map(c=>cgCard(c,ms)).join('')}</div>`:`<div class="card empty" style="margin-top:14px"><p style="margin:0 0 10px">Nenhuma carga montada neste dia.</p><a class="btn" href="#hoje">Montar carga na tela Hoje</a></div>`}`;
+  $$('[data-cgm]').forEach(s=>s.onchange=()=>{const cg=S.cargas[s.dataset.cgm];setCargaMot(cg.id,s.value);toast(s.value?`Carga ${cg.num} com ${nomeM(s.value)}.${carroDoDia(s.value,cg.data)?'':' Agora escolha o caminhão.'}`:`Carga ${cg.num} livre: o primeiro motorista que pegar leva.`)});
+  $$('[data-cgv]').forEach(s=>s.onchange=()=>{const cg=S.cargas[s.dataset.cgv],mid=cg.motorista,vid=s.value;if(!mid)return;
+    const r=vid?(S.rotas[rid(cg.data,vid)]||{}):{},outro=r.motorista&&r.motorista!==mid?r.motorista:'';
+    if(outro&&!confirm(`${S.veiculos[vid].nome} está com ${nomeM(outro)} hoje. Passar para ${nomeM(mid)}?`)){render();return}
+    if(outro)escolherCarro(outro,'');escolherCarro(mid,vid);setCargaMot(cg.id,mid);
+    toast(vid?`Carga ${cg.num} · ${nomeM(mid)} · 🚚 ${S.veiculos[vid].nome}`:'Caminhão tirado.')});
   $$('[data-cgx]').forEach(b=>b.onclick=()=>{const p=S.pedidos[b.dataset.cgx],old=Object.assign({},p);tirarDaCarga(p.id);toast('Pedido tirado da carga.',()=>put('pedidos',old.id,old))});
   $$('[data-cgdel]').forEach(b=>b.onclick=()=>{const cg=S.cargas[b.dataset.cgdel];if(!confirm(`Desfazer a Carga ${cg.num}? Os pedidos voltam para "fora de carga".`))return;apagarCarga(cg.id);toast(`Carga ${cg.num} desfeita.`)});
   $$('[data-folha]').forEach(b=>b.onclick=()=>compartilhar(folhaTxt(S.cargas[b.dataset.folha])));
-  const hr=$('#hrep');if(hr)hr.onclick=()=>{const ids=[];pedDia(prevDia(dia)).forEach(p=>{const n=Object.assign({},p,{id:uid(),data:dia,status:'aberto',veiculo:'',motorista:'',carga:'',hora:'',criado:new Date().toISOString()});delete n.entrega;delete n.hist;delete n.inicio;ids.push(n.id);put('pedidos',n.id,n)});toast(ids.length+' pedidos copiados. Ajuste o que mudou.',()=>ids.forEach(i=>del('pedidos',i)))};
 }
 const prevDia=d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-1);return x.toISOString().slice(0,10)};
 const addDia=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
@@ -625,6 +642,7 @@ function rMais(){
   const it=(k,t,d)=>tabs().includes(k)?`<a class="home-c" href="#${k}"><b>${t}</b><span>${d}</span></a>`:'';
   $('#view').innerHTML=`<h2>Mais opções</h2>
   <div class="home-g" style="margin-top:16px">
+   ${!$$('nav a[href="#clientes"]').length?it('clientes','Clientes','Buscar, cadastrar e editar clientes.'):''}
    ${it('rotas','Rotas e caminhões','Dividir os pedidos entre os carros, ordem das entregas e carga.')}
    ${it('mapa','Mapa','Onde estão os carros e as entregas do dia.')}
    ${it('painel','Resumo do dia','Números do dia, entregas ao vivo e cadastro.')}
