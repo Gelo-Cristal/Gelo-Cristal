@@ -410,7 +410,7 @@ function rHome(){
 function render(){
   refreshCl();if(FBM&&!ME){rAuth();return}if(FBM&&ME.role==='pendente'){rEspera();return}if(!perfil){rHome();return}$('#status').hidden=false;$('.ctl').style.display='';const v=view();
   if(v!=='novo'&&NP&&NP.edit)NP=null;
-  let nk=(NAVK[perfil]||NAVK.adm);if(perfil==='adm'&&fazProd())nk=['hoje','novo','producao','clientes','mais'];const act=nk.includes(v)?v:'mais';document.body.classList.toggle('mnav',nk.length>1);
+  let nk=(NAVK[perfil]||NAVK.adm);if(perfil==='adm'&&(fazProd()||fazEnt()))nk=['hoje','novo'].concat(fazProd()?['producao']:[],fazEnt()?['motorista']:[],['clientes','mais']);const act=nk.includes(v)?v:'mais';document.body.classList.toggle('mnav',nk.length>1);
   $('#nav').innerHTML=nk.length>1?nk.map(k=>`<a href="#${k}" ${k===act?'aria-current="page"':''} class="${k==='novo'?'nv':''}">${svgI(k)}<span>${NAVL[k]}</span></a>`).join(''):'';
   if(!nk.includes(v)&&nk.length>1)$('#view').dataset.sub='1';else delete $('#view').dataset.sub;
   ({hoje:rHoje,novo:rNovo,mais:rMais,mapa:rMapa,painel:rPainel,pedidos:rPedidos,rotas:rRotas,clientes:rClientes,custos:rCustos,cadastros:rCad,motorista:rMot,producao:rProd})[v]();
@@ -493,6 +493,7 @@ const IC={hoje:'<path d="M7 4v3M17 4v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-
 const svgI=k=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.mais}</svg>`;
 const NAVK={adm:['hoje','novo','clientes','mais'],prod:['producao'],sec:['hoje','novo','clientes','mais'],mot:['motorista']};
 const fazProd=()=>FBM?!!(ME&&ME.producao):!!pref.producao;
+const fazEnt=()=>FBM?!!(ME&&ME.entregas):!!pref.entregas;
 const NAVL={producao:'Produção',hoje:'Hoje',novo:'Novo pedido',clientes:'Clientes',mais:'Mais',motorista:'Minha rota'};
 function impBox(){return FBM&&isAdm&&!Object.keys(S.clientes).length?`<div class="note w big" style="display:grid;gap:10px"><b style="font-size:17px">A lista de clientes está vazia.</b><span>Toque no botão e escolha o arquivo <b>clientes.json</b> para trazer os 320 clientes de uma vez.</span><label class="btn" style="justify-self:start">Importar clientes.json<input type="file" id="impcli2" accept=".json,application/json" hidden></label><span class="sm" id="impst"></span></div>`:''}
 function bindImp(){const ic=$('#impcli2');if(ic)ic.onchange=e=>{const f=e.target.files[0];if(f)importarClientes(f)}}
@@ -634,7 +635,8 @@ function rMais(){
    ${it('motorista','Tela do motorista','Ver o app como o motorista vê.')}
   </div>
   <div class="card sec" style="display:grid;gap:12px">
-   ${isAdm?`<label class="tgl"><input type="checkbox" id="mprod" ${fazProd()?'checked':''}><span><b>Também participo da produção</b><br><span class="sm">Coloca o botão Produção embaixo, para registrar as quedas.</span></span></label>`:''}
+   ${isAdm?`<label class="tgl"><input type="checkbox" id="mprod" ${fazProd()?'checked':''}><span><b>Também participo da produção</b><br><span class="sm">Coloca o botão Produção embaixo, para registrar as quedas.</span></span></label>
+   <label class="tgl"><input type="checkbox" id="ment" ${fazEnt()?'checked':''}><span><b>Também faço entregas</b><br><span class="sm">Coloca o botão Minha rota embaixo. Você escolhe o carro e faz as entregas como motorista.</span></span></label>`:''}
    ${isAdm?`<label>Ver o app como<select id="mperf">${[['adm','Administração (tudo)'],['mot','Motorista'],['prod','Produção']].map(([k,l])=>`<option value="${k}" ${perfil===k?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
    <button class="g" id="msair">${FBM?'Sair da conta':'Trocar perfil'}</button>
   </div>`;
@@ -644,6 +646,13 @@ function rMais(){
     if(FBM){if(ME)ME.producao=v;render();try{await db.collection('usuarios').doc(myId).update({producao:v})}catch(e){toast('Não foi possível salvar.')}}
     else{pref.producao=v;savePref();render()}
     toast(v?'Pronto: o botão Produção está embaixo.':'Botão Produção tirado.')};
+  const men=$('#ment');if(men)men.onchange=async()=>{const v=men.checked;
+    if(FBM){if(!ME)return;let mid=ME.motorista&&S.motoristas[ME.motorista]?ME.motorista:((Object.values(S.motoristas).find(m=>m.uid===myId)||{}).id||'');
+      if(v&&!mid){mid=uid();put('motoristas',mid,{id:mid,nome:nomeP({uid:myId,nome:ME.nome}),ativo:true,uid:myId})}
+      ME.entregas=v;if(mid)ME.motorista=mid;render();
+      try{await db.collection('usuarios').doc(myId).update(Object.assign({entregas:v},mid?{motorista:mid}:{}))}catch(e){toast('Não foi possível salvar.')}}
+    else{pref.entregas=v;savePref();render()}
+    toast(v?'Pronto: o botão Minha rota está embaixo. Escolha o carro quando for sair.':'Botão Minha rota tirado.')};
 }
 
 /* ===== v3: rota automática, tela do motorista, divisão por motorista, preço por saco ===== */
