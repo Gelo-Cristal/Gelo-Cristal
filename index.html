@@ -106,6 +106,10 @@ pre,.scroll{overflow-x:auto}
 @keyframes fz{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media(min-width:801px){.divbar{bottom:16px}}
 .cars{display:grid;gap:10px;margin-top:6px}.carb{display:grid;justify-items:start;gap:2px;text-align:left;background:var(--ice);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px 16px;min-height:64px;white-space:normal}.carb b{font-size:19px}.carb span{font-size:14px;color:var(--mut);font-weight:500}.carb:not(:disabled):hover{border-color:var(--blue)}
+.cgc{border-left:6px solid var(--blue);display:grid;gap:4px}.cgc.fim{border-left-color:var(--ok);opacity:.85}
+.cgl{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}.cgl li{display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}.cgl li.entregue b{text-decoration:line-through;opacity:.6}
+.cgl li button{min-height:34px;padding:4px 10px}
+.cgfree{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.cgfree button{min-height:50px;padding:0 22px}
 /* ===== layout simplificado ===== */
 body{font-size:16.5px}
 .dnav{display:flex;gap:6px;align-items:end}.dnav>button{background:#132F6B;color:#fff;min-width:44px;font-size:22px;padding:6px 10px}.dnav #dhoje{font-size:14px}
@@ -193,7 +197,7 @@ const TABS={hoje:'Pedidos do dia',novo:'Novo pedido',clientes:'Clientes',mais:'M
 const PERF={adm:['hoje','novo','clientes','mais','rotas','mapa','painel','pedidos','custos','cadastros','motorista'],sec:['hoje','novo','clientes','mais','rotas','mapa','painel','pedidos','custos'],mot:['motorista']};
 const EMB=[['c1','Cubo 1 kg',1,'cubo'],['c3','Cubo 3 kg',3,'cubo'],['c11','Cubo 11 kg',11,'cubo'],['e1','Escama 1 kg',1,'escama'],['e3','Escama 3 kg',3,'escama'],['e11','Escama 11 kg',11,'escama']];
 const itensTxt=it=>EMB.filter(e=>num((it||{})[e[0]])).map(e=>num(it[e[0]])+'× '+e[1]).join(', ');
-const COLS=['clientes','pedidos','veiculos','motoristas','rotas','abast','manut','config','eventos','usuarios','posicoes'];
+const COLS=['clientes','pedidos','cargas','veiculos','motoristas','rotas','abast','manut','config','eventos','usuarios','posicoes'];
 
 let base=[],S={},db=null,dia=today(),cliLimit=60,undoFn=null;
 COLS.forEach(c=>S[c]={});
@@ -243,18 +247,18 @@ const coordOf=c=>{const ll=parseLL(c&&c.coord);if(ll)return {lat:ll[0],lng:ll[1]
 const pedDia=d=>Object.values(S.pedidos).filter(p=>p.data===d);
 const pkg=p=>num(p.cubo)+num(p.escama);
 const rid=(d,v)=>d+'_'+v;
-function stopsRaw(d,vid){
-  const r=S.rotas[rid(d,vid)]||{},ex=r.extras||{};
+function stopsRaw(d,vid,cg){
+  const r=S.rotas[rid(d,vid)]||{},ex=cg?{}:(r.extras||{});
   const items={};
-  pedDia(d).filter(p=>p.veiculo===vid).forEach(p=>items['p:'+p.id]={key:'p:'+p.id,tipo:'p',p,c:CM[p.cliente]||{nome:'(cliente removido)'}});
+  pedDia(d).filter(p=>p.veiculo===vid&&(!cg||p.carga===cg)).forEach(p=>items['p:'+p.id]={key:'p:'+p.id,tipo:'p',p,c:CM[p.cliente]||{nome:'(cliente removido)'}});
   Object.entries(ex).forEach(([id,x])=>items['x:'+id]={key:'x:'+id,tipo:'x',x,c:{nome:x.nome,end:x.end,coord:x.coord}});
   const seq=(r.seq||[]).filter(k=>items[k]);Object.keys(items).forEach(k=>{if(!seq.includes(k))seq.push(k)});
   return seq.map(k=>items[k]);
 }
 const ORD=new Map();
-function stopsOf(d,vid){
-  const st=stopsRaw(d,vid),r=S.rotas[rid(d,vid)]||{};if(r.manual||st.length<2)return st;
-  const c=cfg(),sig=d+vid+'#'+st.map(s=>s.key+':'+(isDone(s)?1:0)+(coordOf(s.c)?1:0)+(s.p&&s.p.prio?1:0)+((s.p&&s.p.janela)||s.c.janela||'')).join('|')+'#'+c.fabLL+c.saida;
+function stopsOf(d,vid,cg){
+  const st=stopsRaw(d,vid,cg),r=S.rotas[rid(d,vid)]||{};if(r.manual||st.length<2)return st;
+  const c=cfg(),sig=d+vid+(cg||'')+'#'+st.map(s=>s.key+':'+(isDone(s)?1:0)+(coordOf(s.c)?1:0)+(s.p&&s.p.prio?1:0)+((s.p&&s.p.janela)||s.c.janela||'')).join('|')+'#'+c.fabLL+c.saida;
   const hit=ORD.get(sig);if(hit){const m={};st.forEach(s=>m[s.key]=s);if(hit.every(k=>m[k]))return hit.map(k=>m[k])}
   const done=st.filter(isDone),open=st.filter(s=>!isDone(s)),out=done.concat(open.length>1?optimize(open):open);
   if(ORD.size>400)ORD.clear();ORD.set(sig,out.map(s=>s.key));return out;
@@ -316,8 +320,8 @@ function abrirEncaixe(pid){
     toast(`Encaixado em ${x.v.nome}: +${km1(x.dkm)}, ${brl(x.dR)} a mais. O motorista vê a rota atualizada.`)};
 }
 function custo(km,v,kgTot){const c=cfg(),kml=num(v&&v.kml)||6;const comb=km/kml*num(c.diesel),desg=km*num(c.desgaste),tot=comb+desg+num(c.fixo);return {comb,desg,tot,porkg:kgTot?tot/kgTot:0}}
-function rotaInfo(d,v){
-  const st=stopsOf(d,v.id),r=S.rotas[rid(d,v.id)]||{},o=fabPt();
+function rotaInfo(d,v,cg){
+  const st=stopsOf(d,v.id,cg),r=S.rotas[rid(d,v.id)]||{},o=fabPt();
   const kgTot=st.reduce((a,s)=>a+(s.p?pkg(s.p):0),0),val=st.reduce((a,s)=>a+(s.p?num(s.p.valor):0),0);
   const est=routeKm(st.map(s=>coordOf(s.c)),o,cfg().volta),km=num(r.km)||est,cs=custo(km,v,kgTot),ent=st.filter(s=>s.p).length;
   return {st,r,kgTot,val,est,km,real:!!num(r.km),cs,ent,porEnt:ent?cs.tot/ent:0};
@@ -484,47 +488,52 @@ function bindImp(){const ic=$('#impcli2');if(ic)ic.onchange=e=>{const f=e.target
 function rHoje(){
   const sk=p=>(p.prio?'0':'1')+ordReg(CM[p.cliente]);
   const ps=pedDia(dia).sort((a,b)=>sk(a).localeCompare(sk(b)));
-  const ab=ps.filter(p=>p.status==='aberto'),ok=ps.filter(p=>p.status==='entregue'),fa=ps.filter(p=>p.status==='falhou');
+  const ab=ps.filter(p=>p.status==='aberto'),ok=ps.filter(p=>p.status==='entregue');
   const val=ps.reduce((a,p)=>a+num(p.valor),0),sacos=ps.reduce((a,p)=>a+sacosDe(p),0);
-  const vs=Object.values(S.motoristas).filter(m=>m.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  const vOk=p=>motDoPed(p);
-  const qsel=p=>vs.length?`<label class="ql">Quem leva<select data-hq="${esc(p.id)}"><option value="">— ninguém ainda —</option>${vs.map(m=>`<option value="${esc(m.id)}" ${vOk(p)===m.id?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></label>`:'';
+  const cgs=cargasDia(dia),cgIds=new Set(cgs.map(c=>c.id));
+  const soltos=ps.filter(p=>!cgIds.has(p.carga)),soltAb=soltos.filter(p=>p.status==='aberto'),soltDone=soltos.filter(p=>p.status!=='aberto');
+  const ms=Object.values(S.motoristas).filter(m=>m.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const card=p=>{const c=CM[p.cliente]||{nome:'(cliente removido)'},sel=HJ.sel.has(p.id);
     return `<article class="pc ${p.status} ${HJ.modo?'selm':''} ${sel?'sel':''}" data-card="${esc(p.id)}">${HJ.modo?`<span class="ck2">${sel?'✓':''}</span>`:''}<div class="pch"><b>${esc(c.nome)}</b>${p.valor?`<span class="pv">${brl(num(p.valor))}</span>`:''}</div>
     <div class="pit">${esc(itensTxt(p.itens)||kg(pkg(p)))}</div>
     <div class="sm">${esc(locTxt(c))}${p.janela?' · recebe '+esc(p.janela):''}</div>
     ${p.obs?`<div class="sm">📝 ${esc(p.obs)}</div>`:''}
-    <div>${p.prio?'<span class="chip b">URGENTE</span> ':''}${temEnd(c)?'':'<span class="chip w">sem endereço</span> '}${p.status==='entregue'?`<span class="chip ok">✓ Entregue${p.hora?' às '+esc(p.hora):''}${vOk(p)?' por '+esc(nomeM(vOk(p))):''}</span>`:''}${p.status==='falhou'?'<span class="chip b">Não entregue</span>':''}</div>
-    ${HJ.modo?'':`${p.status==='aberto'?qsel(p):''}<div class="pact">${p.status==='aberto'?`<button class="ok" data-hok="${esc(p.id)}">✓ Entregue</button><button class="g" data-hfa="${esc(p.id)}">Não entregou</button>`:`<button class="g" data-hab="${esc(p.id)}">Voltar para "a entregar"</button>`}<button class="g" data-hed="${esc(p.id)}">Editar</button></div>`}</article>`};
-  const grupos={};ab.forEach(p=>{const k=vOk(p);(grupos[k]=grupos[k]||[]).push(p)});
-  const ordem=Object.keys(grupos).sort((a,b)=>(a?1:0)-(b?1:0)||nomeM(a).localeCompare(nomeM(b),'pt-BR'));
-  const gHead=k=>{const L=grupos[k],sc=L.reduce((a,p)=>a+sacosDe(p),0),cv=carroDoDia(k),v=S.veiculos[cv]||{},kgT=L.reduce((a,p)=>a+pkg(p),0);
-    return k?`<h3 class="gh">🚚 ${esc(nomeM(k))} <span class="sm">· ${cv?esc(v.nome):'ainda não escolheu o carro'} · ${L.length} pedido(s) · ${sc} sacos · ${kg(kgT)}${num(v.cap)&&kgT>num(v.cap)?' · <span class="chip b">passa da capacidade</span>':''}</span></h3>`
-     :`<h3 class="gh">⚠ Sem motorista <span class="sm">· ${L.length} pedido(s) · ${sc} sacos</span></h3>`};
+    <div>${p.prio?'<span class="chip b">URGENTE</span> ':''}${temEnd(c)?'':'<span class="chip w">sem endereço</span> '}${p.status==='entregue'?`<span class="chip ok">✓ Entregue${p.hora?' às '+esc(p.hora):''}${motDoPed(p)?' por '+esc(nomeM(motDoPed(p))):''}</span>`:''}${p.status==='falhou'?'<span class="chip b">Não entregue</span>':''}</div>
+    ${HJ.modo?'':`<div class="pact">${p.status==='aberto'?`<button class="ok" data-hok="${esc(p.id)}">✓ Entregue</button><button class="g" data-hfa="${esc(p.id)}">Não entregou</button>`:`<button class="g" data-hab="${esc(p.id)}">Voltar para "a entregar"</button>`}<button class="g" data-hed="${esc(p.id)}">Editar</button></div>`}</article>`};
+  const cgCard=cg=>{const L=pedsCarga(cg.id),feitas=L.filter(p=>p.status!=='aberto').length,sc=L.reduce((a,p)=>a+sacosDe(p),0),kgT=L.reduce((a,p)=>a+pkg(p),0),
+      vid=cg.motorista?carroDoDia(cg.motorista):'',v=S.veiculos[vid],st=cgStatus(cg),ord=ordemCarga(cg);
+    return `<div class="card cgc ${st.k}" data-cg="${esc(cg.id)}"><div class="row"><h3 class="sp">📦 Carga ${cg.num}</h3><span class="chip ${st.c}">${st.t}</span></div>
+    <label class="ql" style="margin-top:8px">Quem leva<select data-cgm="${esc(cg.id)}"><option value="">— o primeiro motorista que pegar —</option>${ms.map(m=>`<option value="${esc(m.id)}" ${cg.motorista===m.id?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></label>
+    <div class="sm" style="margin-top:6px">${cg.motorista?(v?'🚚 '+esc(v.nome)+' · ':'carro ainda não escolhido · '):''}${L.length} entrega(s) · ${sc} sacos · ${kg(kgT)}${v&&num(v.cap)&&kgT>num(v.cap)?' · <span class="chip b">passa da capacidade</span>':''}</div>
+    ${L.length?`<div class="cap"><i style="width:${100*feitas/L.length}%"></i></div>`:''}
+    <ol class="cgl">${ord.map(p=>{const c=CM[p.cliente]||{nome:'?'};return `<li class="${p.status}"><span class="sp"><b>${esc(c.nome)}</b> <span class="sm">${esc(itensTxt(p.itens))}</span>${p.status==='entregue'?` <span class="chip ok">✓ ${esc(p.hora||'')}</span>`:p.status==='falhou'?' <span class="chip b">não entregue</span>':''}${p.prio?' <span class="chip b">urgente</span>':''}</span>${p.status==='aberto'?`<button class="s g" data-cgx="${esc(p.id)}" aria-label="Tirar da carga">✕</button>`:''}</li>`}).join('')||'<li class="sm">Carga vazia.</li>'}</ol>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="g" data-folha="${esc(cg.id)}">📋 Folha de carga</button>${feitas?'':`<button class="g" data-cgdel="${esc(cg.id)}">Desfazer carga</button>`}</div></div>`};
   $('#view').innerHTML=`${impBox()}${avisoBox()}
   <div class="row"><h2 class="sp" style="text-transform:capitalize">${esc(diaTxt(dia))}</h2></div>
   <div class="tots"><div><b>${ab.length}</b><span>a entregar</span></div><div><b>${ok.length}</b><span>entregues</span></div><div><b>${sacos}</b><span>sacos</span></div><div><b>${brl(val)}</b><span>total</span></div></div>
   ${HJ.modo?'':'<a class="btn bigbtn" href="#novo">＋ Anotar novo pedido</a>'}
   ${!ps.length?`<div class="card empty" style="margin-top:14px"><p style="margin:0 0 10px">Nenhum pedido anotado neste dia.</p>${pedDia(prevDia(dia)).length?`<button class="g" id="hrep">Copiar os ${pedDia(prevDia(dia)).length} pedidos do dia anterior</button>`:''}</div>`:''}
-  ${ab.length?`<div class="row" style="margin-top:22px"><h3 class="sp" style="margin:0;font-size:18px">A entregar (${ab.length})</h3>${vs.length?`<button class="${HJ.modo?'':'g'}" id="hdiv">${HJ.modo?'Concluir divisão':'Dividir pedidos'}</button>`:''}</div>
-   ${!vs.length?'<p class="sm">Para escolher quem leva cada pedido, cadastre os motoristas em Mais → Frota.</p>':''}
-   ${HJ.modo?'<p class="sm" style="margin:6px 0 0">Toque nos pedidos para marcar e depois no nome do motorista embaixo.</p>':''}
-   ${ordem.map(k=>gHead(k)+`<div class="pl">${grupos[k].map(card).join('')}</div>`).join('')}`:''}
-  ${fa.length&&!HJ.modo?`<h3 class="gh">Não entregues (${fa.length})</h3><div class="pl">${fa.map(card).join('')}</div>`:''}
-  ${ok.length&&!HJ.modo?`<details class="sec" ${ab.length?'':'open'}><summary class="gh" style="cursor:pointer">Entregues (${ok.length})</summary><div class="pl">${ok.map(card).join('')}</div></details>`:''}
-  ${HJ.modo?`<div class="divbar"><b>${HJ.sel.size} marcado(s)</b><div class="row" style="gap:6px">${vs.map(m=>`<button data-dv="${esc(m.id)}" ${HJ.sel.size?'':'disabled'}>${esc(m.nome)}</button>`).join('')}<button class="g" data-dv="" ${HJ.sel.size?'':'disabled'}>Tirar</button></div></div>`:''}`;
+  ${soltAb.length?`<div class="row" style="margin-top:22px"><h3 class="sp" style="margin:0;font-size:18px">Pedidos fora de carga (${soltAb.length})</h3><button class="${HJ.modo?'g':''}" id="hdiv">${HJ.modo?'Cancelar':'📦 Montar carga'}</button></div>
+   ${HJ.modo?'<p class="sm" style="margin:6px 0 0">Toque nos pedidos que vão no mesmo caminhão e depois em <b>Criar carga</b> embaixo.</p>':''}
+   <div class="pl" style="margin-top:10px">${soltAb.map(card).join('')}</div>`:(ps.length&&!cgs.length?'':'')}
+  ${cgs.length&&!HJ.modo?`<h3 class="gh">Cargas de hoje (${cgs.length})</h3><div class="pl">${cgs.map(cgCard).join('')}</div>`:''}
+  ${soltDone.length&&!HJ.modo?`<details class="sec"><summary class="gh" style="cursor:pointer">Feitos fora de carga (${soltDone.length})</summary><div class="pl">${soltDone.map(card).join('')}</div></details>`:''}
+  ${HJ.modo?`<div class="divbar"><b>${HJ.sel.size} pedido(s) marcado(s)</b><div class="row" style="gap:6px"><button id="cgnova" ${HJ.sel.size?'':'disabled'}>📦 Criar Carga ${proxNum()}</button>${cgs.filter(c=>!cgDone(c)).map(c=>`<button class="g" data-cgadd="${esc(c.id)}" ${HJ.sel.size?'':'disabled'}>+ Carga ${c.num}</button>`).join('')}</div></div>`:''}`;
   bindImp();bindAviso();
   const st=(id,s)=>{const p=S.pedidos[id],old=Object.assign({},p);put('pedidos',id,Object.assign({},p,{status:s,hora:s==='entregue'?new Date().toTimeString().slice(0,5):p.hora}));if(s!=='aberto'&&p.veiculo&&S.veiculos[p.veiculo])evento(p.veiculo,'p:'+id,s==='entregue'?'ok':'falhou');return old};
   $$('[data-hok]').forEach(b=>b.onclick=()=>{const o=st(b.dataset.hok,'entregue');toast('Marcado como entregue.',()=>put('pedidos',o.id,o))});
   $$('[data-hfa]').forEach(b=>b.onclick=()=>{const o=st(b.dataset.hfa,'falhou');toast('Marcado como não entregue.',()=>put('pedidos',o.id,o))});
   $$('[data-hab]').forEach(b=>b.onclick=()=>st(b.dataset.hab,'aberto'));
   $$('[data-hed]').forEach(b=>b.onclick=()=>{NP=novoDe(S.pedidos[b.dataset.hed]);location.hash='novo'});
-  $$('[data-hq]').forEach(s=>s.onchange=()=>{const p=S.pedidos[s.dataset.hq];atribuir(p.id,s.value);toast(s.value?`${(CM[p.cliente]||{}).nome||'Pedido'} vai com ${nomeM(s.value)}.`:'Pedido sem motorista.')});
-  const hd=$('#hdiv');if(hd)hd.onclick=()=>{HJ.modo=!HJ.modo;HJ.sel.clear();rHoje()};
-  if(HJ.modo)$$('[data-card]').forEach(a=>a.onclick=()=>{const id=a.dataset.card;if(S.pedidos[id].status!=='aberto')return;HJ.sel.has(id)?HJ.sel.delete(id):HJ.sel.add(id);rHoje()});
-  $$('[data-dv]').forEach(b=>b.onclick=()=>{const vid=b.dataset.dv,ids=[...HJ.sel],olds=ids.map(i=>Object.assign({},S.pedidos[i]));ids.forEach(i=>atribuir(i,vid));HJ.sel.clear();rHoje();
-    toast(vid?`${ids.length} pedido(s) com ${nomeM(vid)}.`:`${ids.length} pedido(s) sem motorista.`,()=>olds.forEach(o=>put('pedidos',o.id,o)))});
-  const hr=$('#hrep');if(hr)hr.onclick=()=>{const ids=[];pedDia(prevDia(dia)).forEach(p=>{const n=Object.assign({},p,{id:uid(),data:dia,status:'aberto',veiculo:'',hora:'',criado:new Date().toISOString()});delete n.entrega;delete n.hist;delete n.inicio;ids.push(n.id);put('pedidos',n.id,n)});toast(ids.length+' pedidos copiados. Ajuste o que mudou.',()=>ids.forEach(i=>del('pedidos',i)))};
+  const hd=$('#hdiv');if(hd)hd.onclick=()=>{HJ.modo=!HJ.modo;HJ.sel.clear();rHoje();if(HJ.modo)window.scrollTo({top:$('#hdiv').getBoundingClientRect().top+scrollY-80,behavior:'smooth'})};
+  if(HJ.modo)$$('[data-card]').forEach(a=>a.onclick=()=>{const id=a.dataset.card;HJ.sel.has(id)?HJ.sel.delete(id):HJ.sel.add(id);const y=scrollY;rHoje();window.scrollTo(0,y)});
+  const nv=$('#cgnova');if(nv)nv.onclick=()=>{const n=novaCarga([...HJ.sel]);HJ.modo=false;HJ.sel.clear();rHoje();toast(`Carga ${n} montada. Agora escolha quem leva.`)};
+  $$('[data-cgadd]').forEach(b=>b.onclick=()=>{const cg=S.cargas[b.dataset.cgadd];addCarga([...HJ.sel],cg.id);HJ.modo=false;HJ.sel.clear();rHoje();toast(`Pedidos colocados na Carga ${cg.num}.`)});
+  $$('[data-cgm]').forEach(s=>s.onchange=()=>{const cg=S.cargas[s.dataset.cgm];setCargaMot(cg.id,s.value);toast(s.value?`Carga ${cg.num} com ${nomeM(s.value)}.`:`Carga ${cg.num} livre: o primeiro motorista que pegar leva.`)});
+  $$('[data-cgx]').forEach(b=>b.onclick=()=>{const p=S.pedidos[b.dataset.cgx],old=Object.assign({},p);tirarDaCarga(p.id);toast('Pedido tirado da carga.',()=>put('pedidos',old.id,old))});
+  $$('[data-cgdel]').forEach(b=>b.onclick=()=>{const cg=S.cargas[b.dataset.cgdel];if(!confirm(`Desfazer a Carga ${cg.num}? Os pedidos voltam para "fora de carga".`))return;apagarCarga(cg.id);toast(`Carga ${cg.num} desfeita.`)});
+  $$('[data-folha]').forEach(b=>b.onclick=()=>compartilhar(folhaTxt(S.cargas[b.dataset.folha])));
+  const hr=$('#hrep');if(hr)hr.onclick=()=>{const ids=[];pedDia(prevDia(dia)).forEach(p=>{const n=Object.assign({},p,{id:uid(),data:dia,status:'aberto',veiculo:'',motorista:'',carga:'',hora:'',criado:new Date().toISOString()});delete n.entrega;delete n.hist;delete n.inicio;ids.push(n.id);put('pedidos',n.id,n)});toast(ids.length+' pedidos copiados. Ajuste o que mudou.',()=>ids.forEach(i=>del('pedidos',i)))};
 }
 const prevDia=d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-1);return x.toISOString().slice(0,10)};
 const addDia=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
@@ -644,8 +653,8 @@ async function autoGeo(){
 }
 
 /* TELA DO MOTORISTA: uma entrega por vez */
-function motCard(v){
-  const I=rotaInfo(dia,v),st=I.st,open=st.filter(s=>!isDone(s)),done=st.filter(isDone),nx=open[0];
+function motCard(v,cg){
+  const I=rotaInfo(dia,v,cg&&cg.id),st=I.st,open=st.filter(s=>!isDone(s)),done=st.filter(isDone),nx=open[0];
   const pct=st.length?100*done.length/st.length:0,links=mapsLinks(open);
   const nxHTML=s=>{const c=s.c,p=s.p,tel=c.tel?String(c.tel).replace(/[^\d+]/g,''):'';
     return `<div class="nx"><div class="row" style="gap:6px"><span class="chip">Próxima · ${st.indexOf(s)+1} de ${st.length}</span>${p&&p.prio?'<span class="chip b">URGENTE</span>':''}${s.tipo==='x'?'<span class="chip w">parada extra</span>':''}</div>
@@ -654,13 +663,13 @@ function motCard(v){
     ${(p&&p.janela)||c.janela?`<div class="sm">Recebe ${esc((p&&p.janela)||c.janela)}</div>`:''}${(p&&p.obs)||(s.x&&s.x.obs)?`<div class="sm">📝 ${esc(p?p.obs:s.x.obs)}</div>`:''}${c.pref?`<div class="sm">📍 ${esc(c.pref)}</div>`:''}
     <div class="nxb"><a class="btn g" href="${wazeLink(c)}" target="_blank" rel="noopener">Waze</a><a class="btn g" href="${gmapsLink(c)}" target="_blank" rel="noopener">Google Maps</a>${tel?`<a class="btn g" href="tel:${esc(tel)}">📞 Ligar</a>`:''}</div>
     <div class="nxb">${p?`<button class="ok" data-ok="${esc(p.id)}">✓ Entregue</button><button class="r" data-fail="${esc(p.id)}">Não entregue</button>`:`<button class="ok" data-xf="${esc(s.key)}">✓ Feito</button>`}</div></div>`};
-  return `<div class="card mcard" data-v="${esc(v.id)}"><div class="row"><h3 class="sp">🚚 ${esc(v.nome)} <span class="sm">${esc(v.placa||'')}</span></h3>${done.length?'':`<button class="s g" data-trocar="${esc(v.id)}">Trocar carro</button>`}</div>
+  return `<div class="card mcard" data-v="${esc(v.id)}"><div class="row"><h3 class="sp">${cg?`📦 Carga ${cg.num} <span class="sm">· 🚚 ${esc(v.nome)}</span>`:`🚚 ${esc(v.nome)} <span class="sm">${esc(v.placa||'')}</span>`}</h3>${done.length?'':`<button class="s g" data-trocar="${esc(v.id)}">Trocar carro</button>`}</div>
   <div class="cap"><i style="width:${pct}%"></i></div><div class="sm">${done.length} de ${st.length} feitas · ${kg(I.kgTot)} no carro</div>
   ${nx?nxHTML(nx):(st.length?`<div class="nx"><b class="nxn">✓ Todas as entregas feitas</b><span>Pode voltar para a fábrica.</span>${cfg().fabrica?`<div class="nxb"><a class="btn g" href="https://waze.com/ul?navigate=yes&q=${encodeURIComponent(cfg().fabrica)}" target="_blank" rel="noopener">Waze até a fábrica</a></div>`:''}</div>`:'<div class="empty">Nenhuma entrega no seu carro hoje.</div>')}
   ${open.length>1?`<p class="gl">Depois (${open.length-1})</p><ol class="mlist">${open.slice(1).map(s=>`<li><b>${esc(s.c.nome)}</b> <span class="sm">${esc(locTxt(s.c))}${s.p?' · '+esc(itensTxt(s.p.itens)):''}</span></li>`).join('')}</ol>`:''}
   ${done.length?`<details style="margin-top:10px"><summary class="gl" style="cursor:pointer">Feitas (${done.length})</summary>${done.map(s=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line);gap:8px"><span class="sp"><b>${esc(s.c.nome)}</b> ${s.p?(s.p.status==='entregue'?`<span class="chip ok">✓ ${esc(s.p.hora||'')}</span>`:'<span class="chip b">não entregue</span>'):'<span class="chip ok">feito</span>'}</span>${s.p?`<button class="s g" data-${s.p.status==='entregue'?'ok':'fail'}="${esc(s.p.id)}">Desfazer</button>`:`<button class="s g" data-xf="${esc(s.key)}">Desfazer</button>`}</div>`).join('')}</details>`:''}
   ${links.length?`<div class="row" style="margin-top:12px">${links.map((l,i)=>`<a class="btn g s" href="${l}" target="_blank" rel="noopener">Ver rota inteira no Maps${links.length>1?' '+(i+1):''}</a>`).join('')}</div>`:''}
-  ${st.length?cargaHTML(v,I):''}</div>`;
+  ${st.length?(cg?cargaBoxHTML(cg,v,I):cargaHTML(v,I)):''}</div>`;
 }
 
 /* PREÇO POR SACO */
@@ -670,10 +679,10 @@ function prOf(k){if(NP.pr&&NP.pr[k]!==undefined&&NP.pr[k]!=='')return num(NP.pr[
 const HJ={modo:false,sel:new Set()};
 
 /* comemoração do motorista e avisos para o escritório */
-function festa(nome,prox){
+function festa(nome,prox,fim){
   let f=$('#festa');if(!f){f=document.createElement('div');f.id='festa';document.body.appendChild(f);f.onclick=()=>f.classList.remove('on')}
   const logo=($('.brand img')||{}).src||'';
-  f.innerHTML=`<div class="fbox">${logo?`<img src="${logo}" alt="Gelo Cristal">`:''}<b>Parabéns!</b><span>Você concluiu mais uma entrega${nome?' em <br><strong>'+esc(nome)+'</strong>':''}.</span>${prox?`<small>Próxima: ${esc(prox)}</small>`:'<small>Era a última. Pode voltar para a fábrica.</small>'}<em>Toque para continuar</em></div>`;
+  f.innerHTML=`<div class="fbox">${logo?`<img src="${logo}" alt="Gelo Cristal">`:''}<b>Parabéns!</b><span>Você concluiu mais uma entrega${nome?' em <br><strong>'+esc(nome)+'</strong>':''}.</span>${prox?`<small>Próxima: ${esc(prox)}</small>`:`<small>${fim?'<b style="font-size:18px;color:inherit">'+esc(fim)+'</b><br>':''}Era a última. Pode voltar para a fábrica.</small>`}<em>Toque para continuar</em></div>`;
   f.classList.add('on');try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}
   clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('on'),4000);
 }
@@ -701,6 +710,49 @@ function carroPicker(me){
   <span class="sm">${meus?`Você tem ${meus} entrega(s) separadas para hoje.`:'Ainda não há entregas separadas para você hoje.'} Escolha o carro para ver a rota.</span>
   <div class="cars">${vs.map(v=>{const r=S.rotas[rid(dia,v.id)]||{},outro=r.motorista&&r.motorista!==me?nomeM(r.motorista):'',manut=v.sit&&v.sit!=='Disponível';
     return `<button class="carb" data-car1="${esc(v.id)}" ${outro||manut?'disabled':''}><b>${esc(v.nome)}</b><span>${esc(v.placa||'')}${outro?' · em uso por '+esc(outro):manut?' · '+esc(v.sit):''}</span></button>`}).join('')||'<p class="sm">Nenhum carro cadastrado. Avise o escritório.</p>'}</div></div>`;
+}
+
+/* ===== CARGAS NUMERADAS ===== */
+const cargasDia=d=>Object.values(S.cargas||{}).filter(c=>c.data===d).sort((a,b)=>num(a.num)-num(b.num));
+const pedsCarga=id=>Object.values(S.pedidos).filter(p=>p.carga===id);
+const cgDone=cg=>{const L=pedsCarga(cg.id);return L.length>0&&L.every(p=>p.status!=='aberto')};
+const proxNum=()=>cargasDia(dia).reduce((m,c)=>Math.max(m,num(c.num)),0)+1;
+function cgStatus(cg){const L=pedsCarga(cg.id),f=L.filter(p=>p.status!=='aberto').length;
+  if(!L.length)return {t:'vazia',c:'w',k:''};if(f===L.length)return {t:'✓ Concluída',c:'ok',k:'fim'};if(f)return {t:`Em entrega · ${f}/${L.length}`,c:'',k:''};
+  return cg.motorista?{t:'Pronta para sair',c:'ok',k:''}:{t:'Sem motorista',c:'b',k:''}}
+function ordemCarga(cg){const L=pedsCarga(cg.id);const vid=cg.motorista?carroDoDia(cg.motorista,cg.data):'';
+  if(vid){const st=stopsOf(cg.data,vid,cg.id).filter(s=>s.p).map(s=>s.p);if(st.length===L.length)return st}
+  const items=L.map(p=>({key:'p:'+p.id,tipo:'p',p,c:CM[p.cliente]||{nome:'?'}}));const done=items.filter(isDone),open=items.filter(s=>!isDone(s));
+  return done.concat(open.length>1?optimize(open):open).map(s=>s.p)}
+function novaCarga(ids){const n=proxNum(),id=uid();const cg={id,data:dia,num:n,motorista:'',criado:new Date().toISOString()};S.cargas[id]=cg;put('cargas',id,cg);addCarga(ids,id);return n}
+function addCarga(ids,cgId){const cg=S.cargas[cgId];ids.forEach(i=>{const p=S.pedidos[i];if(!p)return;const np=Object.assign({},p,{carga:cgId,motorista:cg.motorista||'',veiculo:cg.motorista?carroDoDia(cg.motorista,p.data):''});S.pedidos[i]=np;put('pedidos',i,np)})}
+function setCargaMot(cgId,mid){const cg=Object.assign({},S.cargas[cgId],{motorista:mid||''});S.cargas[cgId]=cg;put('cargas',cgId,cg);
+  const vid=mid?carroDoDia(mid,cg.data):'';pedsCarga(cgId).forEach(p=>{if(p.status!=='aberto')return;const np=Object.assign({},p,{motorista:mid||'',veiculo:vid});S.pedidos[p.id]=np;put('pedidos',p.id,np)})}
+function tirarDaCarga(pid){const p=S.pedidos[pid];const np=Object.assign({},p,{carga:'',motorista:'',veiculo:''});S.pedidos[pid]=np;put('pedidos',pid,np)}
+function apagarCarga(cgId){pedsCarga(cgId).forEach(p=>tirarDaCarga(p.id));del('cargas',cgId)}
+function folhaTxt(cg){const L=ordemCarga(cg),tot={};L.forEach(p=>EMB.forEach(e=>{const q=num((p.itens||{})[e[0]]);if(q)tot[e[0]]=(tot[e[0]]||0)+q}));
+  const vid=cg.motorista?carroDoDia(cg.motorista,cg.data):'';
+  return `🧊 GELO CRISTAL · CARGA ${cg.num} · ${dataBR(cg.data)}\n`+(cg.motorista?`Motorista: ${nomeM(cg.motorista)}${vid?' · '+S.veiculos[vid].nome:''}\n`:'Motorista: a definir\n')+
+  `\nSUBIR NO CAMINHÃO:\n`+EMB.filter(e=>tot[e[0]]).map(e=>`  ${tot[e[0]]}× ${e[1]}`).join('\n')+`\n  Total: ${Object.values(tot).reduce((a,b)=>a+b,0)} sacos · ${kg(L.reduce((a,p)=>a+pkg(p),0))}\n\nENTREGAS (na ordem):\n`+
+  L.map((p,i)=>{const c=CM[p.cliente]||{};return `${i+1}. ${c.nome||'?'} — ${itensTxt(p.itens)}\n   ${c.end||'endereço a confirmar'}${p.obs?'\n   Obs: '+p.obs:''}`}).join('\n')}
+async function compartilhar(t){try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);toast('Folha copiada. Cole no WhatsApp ou imprima.')}catch(e){$('#dlgf').innerHTML=`<h3>Folha de carga</h3><textarea style="min-height:300px">${esc(t)}</textarea><div class="row"><button value="x" class="g">Fechar</button></div>`;$('#dlg').showModal();$('#dlgf').onsubmit=ev=>{ev.preventDefault();$('#dlg').close()}}}
+function cargaBoxHTML(cg,v,I){return cargaHTML({id:cg.id},Object.assign({},I,{r:cg})).replace(/data-car=/g,'data-cgcar=').replace(/data-vol=/g,'data-cgvol=').replace(/data-carped=/g,'data-cgped=').replace('Carga do veículo:','Carga '+cg.num+':')}
+function bindCargaBox(){
+  const setF=(attr,field)=>$$('['+attr+']').forEach(i=>i.onchange=()=>{const [id,e]=i.getAttribute(attr).split('|'),cg=S.cargas[id];if(!cg)return;const o=Object.assign({},cg[field]);o[e]=Math.max(0,Math.round(num(i.value)));put('cargas',id,Object.assign({},cg,{[field]:o}))});
+  setF('data-cgcar','carga');setF('data-cgvol','volta');
+  $$('[data-cgped]').forEach(b=>b.onclick=()=>{const id=b.dataset.cgped,o={};pedsCarga(id).forEach(p=>EMB.forEach(e=>{o[e[0]]=(o[e[0]]||0)+num((p.itens||{})[e[0]])}));put('cargas',id,Object.assign({},S.cargas[id],{carga:o}));toast('Carga preenchida com os pedidos.')});
+}
+
+function motArea(me,v){
+  const minhas=cargasDia(dia).filter(c=>c.motorista===me),ativa=minhas.find(c=>!cgDone(c)&&pedsCarga(c.id).length);
+  const livres=cargasDia(dia).filter(c=>!c.motorista&&!cgDone(c)&&pedsCarga(c.id).length);
+  const semCarga=stopsOf(dia,v.id).filter(s=>!isDone(s)&&!(s.p&&s.p.carga&&S.cargas[s.p.carga]));
+  const prox=minhas.filter(c=>c!==ativa&&!cgDone(c)&&pedsCarga(c.id).length);
+  let h=ativa?motCard(v,ativa):semCarga.length?motCard(v):`<div class="card nx" style="background:var(--card)"><b class="nxn">${minhas.length?'✓ Suas cargas de hoje estão concluídas':'Nenhuma carga com você agora'}</b><span class="sm">${livres.length?'Pegue uma carga abaixo ou aguarde o escritório.':'Aguarde o escritório montar a próxima carga.'}</span><div class="row"><span class="sm sp">🚚 ${esc(v.nome)}</span><button class="s g" data-trocar="${esc(v.id)}">Trocar carro</button></div></div>`;
+  if(prox.length)h+=`<div class="card"><p class="gl" style="margin-top:0">Suas próximas cargas</p>${prox.map(c=>`<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)"><b>Carga ${c.num}</b> · ${pedsCarga(c.id).length} entrega(s) · ${pedsCarga(c.id).reduce((a,p)=>a+sacosDe(p),0)} sacos</div>`).join('')}</div>`;
+  if(livres.length&&!ativa)h+=`<div class="card"><p class="gl" style="margin-top:0">Cargas esperando motorista</p>${livres.map(c=>{const L=ordemCarga(c);return `<div class="cgfree"><div class="sp"><b>📦 Carga ${c.num}</b><div class="sm">${L.length} entrega(s) · ${L.reduce((a,p)=>a+sacosDe(p),0)} sacos · ${esc(L.slice(0,3).map(p=>(CM[p.cliente]||{}).nome).join(', '))}${L.length>3?'…':''}</div></div><button data-pegar="${esc(c.id)}">Pegar</button></div>`}).join('')}</div>`;
+  return h;
 }
 
 /* PEDIDOS */
@@ -807,8 +859,9 @@ function evento(vid,key,tipo){
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);put('eventos',id,{data:dia,ts:new Date().toISOString(),hora,tipo,veiculo:vid,texto:txt});
 }
 function bindRoute(){
+  bindCargaBox();
   const setP=(id,ch)=>put('pedidos',id,Object.assign({},S.pedidos[id],ch));
-  $$('[data-ok]').forEach(b=>b.onclick=()=>{const p=S.pedidos[b.dataset.ok],ja=p.status==='entregue';const old=Object.assign({},p);setP(p.id,{status:ja?'aberto':'entregue',hora:new Date().toTimeString().slice(0,5)});if(!ja){evento(p.veiculo,'p:'+p.id,'ok');toast('Entrega marcada ✓',()=>put('pedidos',p.id,old));if(perfil==='mot'){const nx=stopsOf(dia,p.veiculo).find(s=>!isDone(s));festa((CM[p.cliente]||{}).nome,nx&&nx.c.nome)}}});
+  $$('[data-ok]').forEach(b=>b.onclick=()=>{const p=S.pedidos[b.dataset.ok],ja=p.status==='entregue';const old=Object.assign({},p);setP(p.id,{status:ja?'aberto':'entregue',hora:new Date().toTimeString().slice(0,5)});if(!ja){evento(p.veiculo,'p:'+p.id,'ok');toast('Entrega marcada ✓',()=>put('pedidos',p.id,old));if(perfil==='mot'){const cg=p.carga&&S.cargas[p.carga],nx=stopsOf(dia,p.veiculo,cg?cg.id:undefined).find(s=>!isDone(s));festa((CM[p.cliente]||{}).nome,nx&&nx.c.nome,cg&&!nx?`Carga ${cg.num} concluída!`:'')}}});
   $$('[data-fail]').forEach(b=>b.onclick=()=>{const p=S.pedidos[b.dataset.fail],ja=p.status==='falhou';const old=Object.assign({},p);setP(p.id,{status:ja?'aberto':'falhou'});if(!ja){evento(p.veiculo,'p:'+p.id,'falhou');toast('Marcado como não entregue.',()=>put('pedidos',p.id,old))}});
   const vOf=el=>el.closest('[data-v]').dataset.v;
   $$('[data-xf]').forEach(b=>b.onclick=()=>{const v=vOf(b),r=S.rotas[rid(dia,v)]||{},xid=b.dataset.xf.slice(2),ex=Object.assign({},r.extras);const ja=ex[xid].feito;ex[xid]=Object.assign({},ex[xid],{feito:!ja,hora:new Date().toTimeString().slice(0,5)});setRota(v,{extras:ex});if(!ja)evento(v,'x:'+xid,'extra')});
@@ -871,12 +924,13 @@ function rMot(){
   ${FBM&&ME&&ME.role==='mot'&&!meu?'<div class="note w">Seu usuário ainda não foi ligado a um motorista. Peça para a administração.</div>':''}
   ${!ms.length?'<div class="note w" style="margin-top:14px">Nenhum motorista cadastrado ainda. A administração cadastra em Frota e motoristas.</div>':''}
   ${me&&!vs.length?carroPicker(me):''}
-  <div class="veh big">${vs.map(v=>motCard(v)).join('')}</div>
+  <div class="veh big">${me&&vs.length?motArea(me,vs[0]):''}</div>
   ${me&&vs.length?`<form class="card sec f" id="fab"><h3 class="all">Registrar abastecimento</h3>
     <label>Veículo<select name="veiculo">${vs.map(v=>`<option value="${esc(v.id)}">${esc(v.nome)}</option>`).join('')}</select></label>
     <label>Litros<input name="litros" inputmode="decimal" required></label><label>Valor pago (R$)<input name="valor" inputmode="decimal" required></label>
     <label>Hodômetro (km)<input name="odo" inputmode="numeric"></label><label class="w2">Posto<input name="posto"></label><button>Salvar abastecimento</button></form>`:''}`;
   $('#me').onchange=e=>{const id=e.target.value;pref.mot=id;savePref();const m=S.motoristas[id];if(m&&!isAdm&&myId&&!m.uid){put('motoristas',id,Object.assign({},m,{uid:myId}));toast('Pronto. Este aparelho fica ligado ao seu nome.')}else render()};
+  $$('[data-pegar]').forEach(b=>b.onclick=()=>{const cg=S.cargas[b.dataset.pegar];if(cg.motorista){toast('Outro motorista já pegou essa carga.');return}setCargaMot(cg.id,me);toast(`Carga ${cg.num} é sua. Boa rota!`)});
   $$('[data-car1]').forEach(b=>b.onclick=()=>{escolherCarro(me,b.dataset.car1);toast('Boa rota! Saindo com '+(S.veiculos[b.dataset.car1]||{}).nome+'.')});
   $$('[data-trocar]').forEach(b=>b.onclick=()=>{if(!confirm('Trocar de carro? Suas entregas vão para o carro que você escolher.'))return;escolherCarro(me,'');render()});
   bindRoute();if(FBM&&ME&&ME.role==='mot')startGPS();
@@ -1175,7 +1229,7 @@ async function bootFB(){
       isAdm=ME.role==='adm';perfil=ME.role==='adm'?((render.ver&&['adm','sec','mot'].includes(render.ver))?render.ver:'adm'):ME.role==='ger'?'sec':ME.role==='mot'?'mot':'';
       $('#perfil').closest('label').hidden=!isAdm;$('#perfil').value=perfil||'adm';
       if(ME.role!=='pendente'){$('#status').className='note';$('#status').textContent=`${ME.nome} · ${ROLEL[ME.role]}`;
-        subscribe(ME.role==='mot'?['clientes','pedidos','veiculos','motoristas','rotas','config']:ME.role==='ger'?COLS.filter(c=>c!=='usuarios'):COLS)}
+        subscribe(ME.role==='mot'?['clientes','pedidos','cargas','veiculos','motoristas','rotas','config']:ME.role==='ger'?COLS.filter(c=>c!=='usuarios'):COLS)}
       render()});
   });
 }
