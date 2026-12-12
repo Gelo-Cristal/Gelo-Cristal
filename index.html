@@ -188,7 +188,7 @@ const lsSave=()=>{try{const o={};COLS.forEach(c=>o[c]=S[c]);localStorage.setItem
 async function put(col,id,obj){
   S[col][id]=obj;render();
   if(!db){lsSave();return}
-  try{await db.collection(col).doc(id).set(JSON.parse(JSON.stringify(obj)))}catch(e){toast(e&&(e.code==='invalid_argument'||e.code==='permission-denied')?'Sem permissão para salvar. Peça acesso de Colaborador.':(e&&e.code==='quota_exceeded'?'Limite de armazenamento atingido.':'Não foi possível salvar. Tente de novo.'))}
+  try{await db.collection(col).doc(id).set(JSON.parse(JSON.stringify(obj)))}catch(e){toast(e&&(e.code==='invalid_argument'||e.code==='permission-denied')?'Sem permissão para salvar isso com o seu perfil.':(e&&e.code==='quota_exceeded'?'Limite de armazenamento atingido.':'Não foi possível salvar. Tente de novo.'))}
 }
 async function del(col,id){
   delete S[col][id];render();
@@ -1031,11 +1031,10 @@ async function bootFB(){
     try{const d=await ref.get();if(!d.exists)await ref.set({nome:rAuth.nome||u.displayName||u.email,email:u.email,role:'pendente',pedido:pendPerfil||'',criado:new Date().toISOString()})}catch(e){}
     let tentei=false;
     unsubMe=ref.onSnapshot(s=>{ME=s.data()||{role:'pendente',nome:u.email};
-      if(ME.role==='pendente'&&!tentei){tentei=true;ref.set(Object.assign({},ME,{role:'adm'})).catch(()=>{})}
       isAdm=ME.role==='adm';perfil=ME.role==='adm'?(pref.perfil&&pref.perfil!==''?pref.perfil:'adm'):ME.role==='ger'?'sec':ME.role==='mot'?'mot':'';
       $('#perfil').closest('label').hidden=!isAdm;$('#perfil').value=perfil||'adm';
       if(ME.role!=='pendente'){$('#status').className='note';$('#status').textContent=`${ME.nome} · ${ROLEL[ME.role]}`;
-        subscribe(ME.role==='mot'?['clientes','pedidos','veiculos','motoristas','rotas','config']:COLS)}
+        subscribe(ME.role==='mot'?['clientes','pedidos','veiculos','motoristas','rotas','config']:ME.role==='ger'?COLS.filter(c=>c!=='usuarios'):COLS)}
       render()});
   });
 }
