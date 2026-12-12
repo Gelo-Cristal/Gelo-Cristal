@@ -112,7 +112,7 @@ pre,.scroll{overflow-x:auto}
 .cgfree{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.cgfree button{min-height:50px;padding:0 22px}
 .prt{display:grid;gap:8px;margin-top:12px}.prt b{font-size:38px}.prt span{font-weight:700}.prt.ok,.prc.ok{border-color:var(--ok);background:#ECFDF5}
 .prc{display:grid;gap:8px;margin-top:12px}.prn{display:flex;align-items:baseline;gap:8px}.prn b{font-size:52px;line-height:1}.prn span{font-size:18px;font-weight:700;color:var(--mut,#64748b)}
-.prb{display:grid;grid-template-columns:1fr 2fr 2fr;gap:8px}.prb button{min-height:64px;font-size:24px;font-weight:800}
+.prb{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr;gap:8px}.prb button{min-height:64px;font-size:24px;font-weight:800}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 /* ===== layout simplificado ===== */
 body{font-size:16.5px}
@@ -785,7 +785,7 @@ function rProd(){
     <div class="prn"><b>${f}</b><span>de ${m}</span></div>
     <div class="cap" style="height:10px"><i style="width:${p}%"></i></div>
     <div class="sm">Pedidos do dia: ${ped[k]} sacos</div>
-    <div class="prb"><button class="g" data-pa="${k}|-1" aria-label="Tirar um">−1</button><button data-pa="${k}|1">+1</button><button data-pa="${k}|10">+10</button></div></div>`}).join('')}
+    <div class="prb"><button class="g" data-pa="${k}|-1" aria-label="Tirar um">−1</button><button data-pa="${k}|1">+1</button><button data-pa="${k}|10">+10</button><button data-pa="${k}|20">+20</button></div></div>`}).join('')}
   ${isAdm?ritmoHTML():''}
   ${isAdm?`<div class="card sec"><h3>Meta do dia</h3><p class="sm" style="margin:0 0 10px">Se ficar vazio, a meta é o total dos pedidos do dia.</p>
     <div class="g3">${EMBV.map(e=>`<label>${e[1]}<input data-meta="${e[0]}" inputmode="numeric" placeholder="${ped[e[0]]}" value="${(pr.meta||{})[e[0]]!==undefined&&(pr.meta||{})[e[0]]!==''?num(pr.meta[e[0]]):''}"></label>`).join('')}</div></div>`:''}`;
