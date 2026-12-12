@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gelo Cristal Logística</title>
 <meta name="claude:search" content="Aplicativo logístico de uma fábrica de gelo em cubo e escama: cadastro de clientes por bairro e tratamento, veículos e motoristas, pedidos por embalagem, rotas com ordem automática por horário e prioridade, encaixe de pedidos urgentes, paradas extras, carga por veículo, custo por entrega, combustível e manutenção. Tem telas para quem recebe pedidos, para a administração e para o motorista. Visual azul-marinho e azul-gelo. Também conhecido como roteirizador, gestão de frota ou controle de entregas.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="Gelo Cristal"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0B1F4B">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
 <style>
@@ -85,6 +86,26 @@ dialog form{padding:22px;display:grid;gap:12px}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.f .w2{grid-column:auto}.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.5em}}
 
+
+.nx{display:grid;gap:8px;margin-top:12px;padding:16px;border-radius:16px;background:var(--ice)}
+.nxn{font:800 22px/1.15 Montserrat,sans-serif}
+.nxb{display:flex;flex-wrap:wrap;gap:8px}.nxb>*{flex:1 1 30%;min-height:52px;font-size:16px}
+.nxb button.ok,.nxb button.r{min-height:60px;font-size:18px}
+.mlist{margin:4px 0 0;padding-left:22px;display:grid;gap:6px}
+.ql{display:grid;gap:4px;font-size:13px}.ql select{min-height:46px}
+.pc.selm{cursor:pointer;position:relative;padding-left:52px}.pc.sel{outline:3px solid var(--blue);background:var(--ice)}
+.ck2{position:absolute;left:14px;top:16px;width:28px;height:28px;border-radius:8px;border:2px solid var(--blue);display:grid;place-items:center;font-weight:800;color:#fff;background:var(--card)}.pc.sel .ck2{background:var(--blue)}
+.divbar{position:sticky;bottom:90px;z-index:7;margin-top:16px;background:#0B1F4B;color:#fff;border-radius:16px;padding:12px;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.divbar button{flex:1 1 40%;min-height:50px}
+.prin{display:block;margin-top:4px;min-height:36px!important;font-size:14px!important;padding:4px 8px!important;max-width:150px}
+.stp{align-items:start}.stp>button,.stp>input{margin-top:2px}
+#festa{position:fixed;inset:0;z-index:20;background:rgba(11,31,75,.92);display:none;place-items:center;padding:24px}
+#festa.on{display:grid;animation:fz .25s ease-out}
+#festa .fbox{background:var(--card);color:var(--ink);border-radius:24px;padding:26px 22px;display:grid;gap:10px;justify-items:center;text-align:center;max-width:360px;border:3px solid #0EA5E9}
+#festa img{width:min(260px,70vw);border-radius:14px}#festa b{font:800 30px Montserrat,sans-serif;color:#0EA5E9}#festa span{font-size:18px}#festa small{font-size:15px;color:var(--mut)}#festa em{font-size:13px;color:var(--mut);font-style:normal}
+@keyframes fz{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(min-width:801px){.divbar{bottom:16px}}
+.cars{display:grid;gap:10px;margin-top:6px}.carb{display:grid;justify-items:start;gap:2px;text-align:left;background:var(--ice);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px 16px;min-height:64px;white-space:normal}.carb b{font-size:19px}.carb span{font-size:14px;color:var(--mut);font-weight:500}.carb:not(:disabled):hover{border-color:var(--blue)}
 /* ===== layout simplificado ===== */
 body{font-size:16.5px}
 .dnav{display:flex;gap:6px;align-items:end}.dnav>button{background:#132F6B;color:#fff;min-width:44px;font-size:22px;padding:6px 10px}.dnav #dhoje{font-size:14px}
@@ -222,13 +243,21 @@ const coordOf=c=>{const ll=parseLL(c&&c.coord);if(ll)return {lat:ll[0],lng:ll[1]
 const pedDia=d=>Object.values(S.pedidos).filter(p=>p.data===d);
 const pkg=p=>num(p.cubo)+num(p.escama);
 const rid=(d,v)=>d+'_'+v;
-function stopsOf(d,vid){
+function stopsRaw(d,vid){
   const r=S.rotas[rid(d,vid)]||{},ex=r.extras||{};
   const items={};
   pedDia(d).filter(p=>p.veiculo===vid).forEach(p=>items['p:'+p.id]={key:'p:'+p.id,tipo:'p',p,c:CM[p.cliente]||{nome:'(cliente removido)'}});
   Object.entries(ex).forEach(([id,x])=>items['x:'+id]={key:'x:'+id,tipo:'x',x,c:{nome:x.nome,end:x.end,coord:x.coord}});
   const seq=(r.seq||[]).filter(k=>items[k]);Object.keys(items).forEach(k=>{if(!seq.includes(k))seq.push(k)});
   return seq.map(k=>items[k]);
+}
+const ORD=new Map();
+function stopsOf(d,vid){
+  const st=stopsRaw(d,vid),r=S.rotas[rid(d,vid)]||{};if(r.manual||st.length<2)return st;
+  const c=cfg(),sig=d+vid+'#'+st.map(s=>s.key+':'+(isDone(s)?1:0)+(coordOf(s.c)?1:0)+(s.p&&s.p.prio?1:0)+((s.p&&s.p.janela)||s.c.janela||'')).join('|')+'#'+c.fabLL+c.saida;
+  const hit=ORD.get(sig);if(hit){const m={};st.forEach(s=>m[s.key]=s);if(hit.every(k=>m[k]))return hit.map(k=>m[k])}
+  const done=st.filter(isDone),open=st.filter(s=>!isDone(s)),out=done.concat(open.length>1?optimize(open):open);
+  if(ORD.size>400)ORD.clear();ORD.set(sig,out.map(s=>s.key));return out;
 }
 const R=6371,toRad=x=>x*Math.PI/180;
 const dist=(a,b)=>{const dl=toRad(b.lat-a.lat),dg=toRad(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
@@ -248,7 +277,7 @@ function sched(st){const c=cfg(),v=num(c.vel)||30,sv=num(c.serv)||10,f=num(c.fat
 function optimize(stops){
   const o=fabPt(),withC=stops.filter(s=>coordOf(s.c)),noC=stops.filter(s=>!coordOf(s.c));
   if(withC.length<2)return withC.concat(noC);
-  const c=cfg(),v=num(c.vel)||30,sv=num(c.serv)||10,f=num(c.fator)||1.3,pri=s=>(s.p&&s.p.prio)||s.c.classe==='A';
+  const c=cfg(),v=num(c.vel)||30,sv=num(c.serv)||10,f=num(c.fator)||1.3,pri=s=>!!(s.p&&s.p.prio);
   const cost=a=>{const sc=sched(a);return routeKm(a.map(s=>coordOf(s.c)),o,c.volta)+sc.late*60+sc.wait*0.03+a.reduce((x,s,i)=>x+(s.p&&s.p.prio?i*1.5:0),0)};
   let rest=withC.slice(),tour=[],pos=o||coordOf(rest[0].c),t=hm(c.saida)??360;
   while(rest.length){let bi=0,bs=1e12;rest.forEach((s,k)=>{const q=coordOf(s.c),arr=t+dist(pos,q)*f/v*60,w=janOf(s);let sc=(w?Math.max(arr,w[0]):arr)-t;
@@ -374,6 +403,7 @@ function render(){
   {const va=$('#voltadm');if(va)va.onclick=()=>{perfil='adm';render.ver='adm';pref.perfil='adm';savePref();$('#perfil').value='adm';location.hash='hoje';render()}}
   if($('#view').dataset.sub&&!$('#view .voltar'))$('#view').insertAdjacentHTML('afterbegin','<a class="voltar" href="#mais">‹ Voltar</a>');
   skRO.disconnect();$$('.sk').forEach(el=>skRO.observe(el));drawSketches();
+  if(FBM&&isAdm&&!autoGeo.on&&Object.keys(S.clientes).length)setTimeout(autoGeo,4000);
 }
 
 /* PAINEL */
@@ -455,38 +485,55 @@ function rHoje(){
   const sk=p=>(p.prio?'0':'1')+ordReg(CM[p.cliente]);
   const ps=pedDia(dia).sort((a,b)=>sk(a).localeCompare(sk(b)));
   const ab=ps.filter(p=>p.status==='aberto'),ok=ps.filter(p=>p.status==='entregue'),fa=ps.filter(p=>p.status==='falhou');
-  const val=ps.reduce((a,p)=>a+num(p.valor),0),sacos=ps.reduce((a,p)=>a+Object.values(p.itens||{}).reduce((x,q)=>x+num(q),0),0);
-  const card=p=>{const c=CM[p.cliente]||{nome:'(cliente removido)'},v=S.veiculos[p.veiculo];
-    return `<article class="pc ${p.status}"><div class="pch"><b>${esc(c.nome)}</b>${p.valor?`<span class="pv">${brl(num(p.valor))}</span>`:''}</div>
+  const val=ps.reduce((a,p)=>a+num(p.valor),0),sacos=ps.reduce((a,p)=>a+sacosDe(p),0);
+  const vs=Object.values(S.motoristas).filter(m=>m.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const vOk=p=>motDoPed(p);
+  const qsel=p=>vs.length?`<label class="ql">Quem leva<select data-hq="${esc(p.id)}"><option value="">— ninguém ainda —</option>${vs.map(m=>`<option value="${esc(m.id)}" ${vOk(p)===m.id?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></label>`:'';
+  const card=p=>{const c=CM[p.cliente]||{nome:'(cliente removido)'},sel=HJ.sel.has(p.id);
+    return `<article class="pc ${p.status} ${HJ.modo?'selm':''} ${sel?'sel':''}" data-card="${esc(p.id)}">${HJ.modo?`<span class="ck2">${sel?'✓':''}</span>`:''}<div class="pch"><b>${esc(c.nome)}</b>${p.valor?`<span class="pv">${brl(num(p.valor))}</span>`:''}</div>
     <div class="pit">${esc(itensTxt(p.itens)||kg(pkg(p)))}</div>
-    <div class="sm">${esc(locTxt(c))}${p.janela?' · recebe '+esc(p.janela):''}${v?' · '+esc(v.nome):''}</div>
+    <div class="sm">${esc(locTxt(c))}${p.janela?' · recebe '+esc(p.janela):''}</div>
     ${p.obs?`<div class="sm">📝 ${esc(p.obs)}</div>`:''}
-    <div>${p.prio?'<span class="chip b">URGENTE</span> ':''}${temEnd(c)?'':'<span class="chip w">sem endereço</span> '}${p.status==='entregue'?`<span class="chip ok">✓ Entregue${p.hora?' às '+esc(p.hora):''}</span>`:''}${p.status==='falhou'?'<span class="chip b">Não entregue</span>':''}</div>
-    <div class="pact">${p.status==='aberto'?`<button class="ok" data-hok="${esc(p.id)}">✓ Entregue</button><button class="g" data-hfa="${esc(p.id)}">Não entregou</button>`:`<button class="g" data-hab="${esc(p.id)}">Voltar para "a entregar"</button>`}<button class="g" data-hed="${esc(p.id)}">Editar</button></div></article>`};
-  $('#view').innerHTML=`${impBox()}
+    <div>${p.prio?'<span class="chip b">URGENTE</span> ':''}${temEnd(c)?'':'<span class="chip w">sem endereço</span> '}${p.status==='entregue'?`<span class="chip ok">✓ Entregue${p.hora?' às '+esc(p.hora):''}${vOk(p)?' por '+esc(nomeM(vOk(p))):''}</span>`:''}${p.status==='falhou'?'<span class="chip b">Não entregue</span>':''}</div>
+    ${HJ.modo?'':`${p.status==='aberto'?qsel(p):''}<div class="pact">${p.status==='aberto'?`<button class="ok" data-hok="${esc(p.id)}">✓ Entregue</button><button class="g" data-hfa="${esc(p.id)}">Não entregou</button>`:`<button class="g" data-hab="${esc(p.id)}">Voltar para "a entregar"</button>`}<button class="g" data-hed="${esc(p.id)}">Editar</button></div>`}</article>`};
+  const grupos={};ab.forEach(p=>{const k=vOk(p);(grupos[k]=grupos[k]||[]).push(p)});
+  const ordem=Object.keys(grupos).sort((a,b)=>(a?1:0)-(b?1:0)||nomeM(a).localeCompare(nomeM(b),'pt-BR'));
+  const gHead=k=>{const L=grupos[k],sc=L.reduce((a,p)=>a+sacosDe(p),0),cv=carroDoDia(k),v=S.veiculos[cv]||{},kgT=L.reduce((a,p)=>a+pkg(p),0);
+    return k?`<h3 class="gh">🚚 ${esc(nomeM(k))} <span class="sm">· ${cv?esc(v.nome):'ainda não escolheu o carro'} · ${L.length} pedido(s) · ${sc} sacos · ${kg(kgT)}${num(v.cap)&&kgT>num(v.cap)?' · <span class="chip b">passa da capacidade</span>':''}</span></h3>`
+     :`<h3 class="gh">⚠ Sem motorista <span class="sm">· ${L.length} pedido(s) · ${sc} sacos</span></h3>`};
+  $('#view').innerHTML=`${impBox()}${avisoBox()}
   <div class="row"><h2 class="sp" style="text-transform:capitalize">${esc(diaTxt(dia))}</h2></div>
   <div class="tots"><div><b>${ab.length}</b><span>a entregar</span></div><div><b>${ok.length}</b><span>entregues</span></div><div><b>${sacos}</b><span>sacos</span></div><div><b>${brl(val)}</b><span>total</span></div></div>
-  <a class="btn bigbtn" href="#novo">＋ Anotar novo pedido</a>
+  ${HJ.modo?'':'<a class="btn bigbtn" href="#novo">＋ Anotar novo pedido</a>'}
   ${!ps.length?`<div class="card empty" style="margin-top:14px"><p style="margin:0 0 10px">Nenhum pedido anotado neste dia.</p>${pedDia(prevDia(dia)).length?`<button class="g" id="hrep">Copiar os ${pedDia(prevDia(dia)).length} pedidos do dia anterior</button>`:''}</div>`:''}
-  ${ab.length?`<h3 class="gh">A entregar (${ab.length})</h3><div class="pl">${ab.map(card).join('')}</div>`:''}
-  ${fa.length?`<h3 class="gh">Não entregues (${fa.length})</h3><div class="pl">${fa.map(card).join('')}</div>`:''}
-  ${ok.length?`<details class="sec" ${ab.length?'':'open'}><summary class="gh" style="cursor:pointer">Entregues (${ok.length})</summary><div class="pl">${ok.map(card).join('')}</div></details>`:''}`;
-  bindImp();
+  ${ab.length?`<div class="row" style="margin-top:22px"><h3 class="sp" style="margin:0;font-size:18px">A entregar (${ab.length})</h3>${vs.length?`<button class="${HJ.modo?'':'g'}" id="hdiv">${HJ.modo?'Concluir divisão':'Dividir pedidos'}</button>`:''}</div>
+   ${!vs.length?'<p class="sm">Para escolher quem leva cada pedido, cadastre os motoristas em Mais → Frota.</p>':''}
+   ${HJ.modo?'<p class="sm" style="margin:6px 0 0">Toque nos pedidos para marcar e depois no nome do motorista embaixo.</p>':''}
+   ${ordem.map(k=>gHead(k)+`<div class="pl">${grupos[k].map(card).join('')}</div>`).join('')}`:''}
+  ${fa.length&&!HJ.modo?`<h3 class="gh">Não entregues (${fa.length})</h3><div class="pl">${fa.map(card).join('')}</div>`:''}
+  ${ok.length&&!HJ.modo?`<details class="sec" ${ab.length?'':'open'}><summary class="gh" style="cursor:pointer">Entregues (${ok.length})</summary><div class="pl">${ok.map(card).join('')}</div></details>`:''}
+  ${HJ.modo?`<div class="divbar"><b>${HJ.sel.size} marcado(s)</b><div class="row" style="gap:6px">${vs.map(m=>`<button data-dv="${esc(m.id)}" ${HJ.sel.size?'':'disabled'}>${esc(m.nome)}</button>`).join('')}<button class="g" data-dv="" ${HJ.sel.size?'':'disabled'}>Tirar</button></div></div>`:''}`;
+  bindImp();bindAviso();
   const st=(id,s)=>{const p=S.pedidos[id],old=Object.assign({},p);put('pedidos',id,Object.assign({},p,{status:s,hora:s==='entregue'?new Date().toTimeString().slice(0,5):p.hora}));if(s!=='aberto'&&p.veiculo&&S.veiculos[p.veiculo])evento(p.veiculo,'p:'+id,s==='entregue'?'ok':'falhou');return old};
   $$('[data-hok]').forEach(b=>b.onclick=()=>{const o=st(b.dataset.hok,'entregue');toast('Marcado como entregue.',()=>put('pedidos',o.id,o))});
   $$('[data-hfa]').forEach(b=>b.onclick=()=>{const o=st(b.dataset.hfa,'falhou');toast('Marcado como não entregue.',()=>put('pedidos',o.id,o))});
   $$('[data-hab]').forEach(b=>b.onclick=()=>st(b.dataset.hab,'aberto'));
   $$('[data-hed]').forEach(b=>b.onclick=()=>{NP=novoDe(S.pedidos[b.dataset.hed]);location.hash='novo'});
-  const hr=$('#hrep');if(hr)hr.onclick=()=>{const ids=[];pedDia(prevDia(dia)).forEach(p=>{const n=Object.assign({},p,{id:uid(),data:dia,status:'aberto',veiculo:'',hora:'',criado:new Date().toISOString()});ids.push(n.id);put('pedidos',n.id,n)});toast(ids.length+' pedidos copiados. Ajuste o que mudou.',()=>ids.forEach(i=>del('pedidos',i)))};
+  $$('[data-hq]').forEach(s=>s.onchange=()=>{const p=S.pedidos[s.dataset.hq];atribuir(p.id,s.value);toast(s.value?`${(CM[p.cliente]||{}).nome||'Pedido'} vai com ${nomeM(s.value)}.`:'Pedido sem motorista.')});
+  const hd=$('#hdiv');if(hd)hd.onclick=()=>{HJ.modo=!HJ.modo;HJ.sel.clear();rHoje()};
+  if(HJ.modo)$$('[data-card]').forEach(a=>a.onclick=()=>{const id=a.dataset.card;if(S.pedidos[id].status!=='aberto')return;HJ.sel.has(id)?HJ.sel.delete(id):HJ.sel.add(id);rHoje()});
+  $$('[data-dv]').forEach(b=>b.onclick=()=>{const vid=b.dataset.dv,ids=[...HJ.sel],olds=ids.map(i=>Object.assign({},S.pedidos[i]));ids.forEach(i=>atribuir(i,vid));HJ.sel.clear();rHoje();
+    toast(vid?`${ids.length} pedido(s) com ${nomeM(vid)}.`:`${ids.length} pedido(s) sem motorista.`,()=>olds.forEach(o=>put('pedidos',o.id,o)))});
+  const hr=$('#hrep');if(hr)hr.onclick=()=>{const ids=[];pedDia(prevDia(dia)).forEach(p=>{const n=Object.assign({},p,{id:uid(),data:dia,status:'aberto',veiculo:'',hora:'',criado:new Date().toISOString()});delete n.entrega;delete n.hist;delete n.inicio;ids.push(n.id);put('pedidos',n.id,n)});toast(ids.length+' pedidos copiados. Ajuste o que mudou.',()=>ids.forEach(i=>del('pedidos',i)))};
 }
 const prevDia=d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-1);return x.toISOString().slice(0,10)};
 const addDia=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 
 /* NOVO PEDIDO: a notinha no celular */
 let NP=null;
-const npVazio=()=>({edit:null,cli:'',it:{},val:'',valMan:false,obs:'',jan:'',prio:false,q:'',data:''});
-const novoDe=p=>({edit:p.id,cli:p.cliente,it:Object.assign({},p.itens),val:p.valor?String(p.valor).replace('.',','):'',valMan:true,obs:p.obs||'',jan:p.janela||'',prio:!!p.prio,q:'',data:p.data});
-function npCalc(){let cubo=0,escama=0,val=0,sac=0;const pr=cfg().precos||{};EMB.forEach(e=>{const q=num(NP.it[e[0]]);if(!q)return;sac+=q;if(e[3]==='cubo')cubo+=q*e[2];else escama+=q*e[2];val+=q*num(pr[e[0]])});return {cubo,escama,val,sac}}
+const npVazio=()=>({pr:{},edit:null,cli:'',it:{},val:'',valMan:false,obs:'',jan:'',prio:false,q:'',data:''});
+const novoDe=p=>({pr:Object.fromEntries(Object.entries(p.precos||{}).map(([k,v])=>[k,String(v).replace('.',',')])),edit:p.id,cli:p.cliente,it:Object.assign({},p.itens),val:p.valor?String(p.valor).replace('.',','):'',valMan:true,obs:p.obs||'',jan:p.janela||'',prio:!!p.prio,q:'',data:p.data});
+function npCalc(){let cubo=0,escama=0,val=0,sac=0,semPr=0;EMB.forEach(e=>{const q=num(NP.it[e[0]]);if(!q)return;sac+=q;if(e[3]==='cubo')cubo+=q*e[2];else escama+=q*e[2];const pr=prOf(e[0]);if(pr)val+=q*pr;else semPr+=q});return {cubo,escama,val,sac,semPr}}
 function ultimoPed(id){return Object.values(S.pedidos).filter(p=>p.cliente===id&&p.id!==NP.edit).sort((a,b)=>(b.data+b.criado).localeCompare(a.data+a.criado))[0]}
 function npResults(){
   const q=nq(NP.q).trim();let list;
@@ -500,7 +547,7 @@ function npResults(){
 function rNovo(){
   if(!NP)NP=npVazio();
   const c=CM[NP.cli],L=npCalc(),last=c?ultimoPed(c.id):null,dt=NP.data||dia;
-  const grp=t=>EMB.filter(e=>e[3]===t).map(e=>`<div class="stp"><span>${e[1]}</span><button type="button" class="g" data-dec="${e[0]}" aria-label="Menos ${e[1]}">−</button><input data-q="${e[0]}" inputmode="numeric" value="${num(NP.it[e[0]])||''}" placeholder="0" aria-label="Sacos de ${e[1]}"><button type="button" class="g" data-inc="${e[0]}" aria-label="Mais ${e[1]}">+</button></div>`).join('');
+  const grp=t=>EMB.filter(e=>e[3]===t).map(e=>`<div class="stp"><span>${e[1]}<input class="prin" data-pr="${e[0]}" inputmode="decimal" placeholder="R$ por saco" aria-label="Preço por saco de ${e[1]}" value="${esc(NP.pr[e[0]]!==undefined?NP.pr[e[0]]:(x=>x?x.toFixed(2).replace('.',','):'')(prOf(e[0])))}"></span><button type="button" class="g" data-dec="${e[0]}" aria-label="Menos ${e[1]}">−</button><input data-q="${e[0]}" inputmode="numeric" value="${num(NP.it[e[0]])||''}" placeholder="0" aria-label="Sacos de ${e[1]}"><button type="button" class="g" data-inc="${e[0]}" aria-label="Mais ${e[1]}">+</button></div>`).join('');
   $('#view').innerHTML=`${impBox()}
   <div class="row"><h2 class="sp">${NP.edit?'Editar pedido':'Novo pedido'}</h2>${NP.edit?'<button class="g s" id="npcan">Cancelar</button>':''}</div>
   <p class="sm" style="margin:4px 0 0;font-size:15px">Para <b style="text-transform:capitalize">${esc(diaTxt(dt))}</b>${NP.edit?'':' · troque o dia no topo da tela'}</p>
@@ -515,7 +562,7 @@ function rNovo(){
    <div class="npt" id="npt">${L.sac?`${L.sac} sacos · ${kg(L.cubo+L.escama)}`:'Nenhum saco ainda'}</div>
   </section>
   <section class="card sec" ${c?'':'style="opacity:.5"'}><h3>3. Valor e observação</h3>
-   <div class="f" style="margin-top:8px"><label>Valor total (R$)<input id="npval" class="bigin" inputmode="decimal" placeholder="0,00" value="${esc(NP.val)}"></label>
+   <div class="f" style="margin-top:8px"><label>Valor total (R$)<input id="npval" class="bigin" inputmode="decimal" placeholder="0,00" value="${esc(NP.val)}"></label><p class="sm all" id="npmed" style="margin:0"></p>
    <label>Horário para entregar<input id="npjan" placeholder="ex.: até 10h" value="${esc(NP.jan)}"></label>
    <label class="all">Observação<input id="npobs" placeholder="Pagamento, recado, doca…" value="${esc(NP.obs)}"></label>
    <label class="ck all"><input type="checkbox" id="npprio" ${NP.prio?'checked':''}> Urgente (entra primeiro na rota)</label></div>
@@ -528,13 +575,16 @@ function rNovo(){
       const d=$('#dlg'),h=()=>{d.removeEventListener('close',h);const novo=CL.concat(Object.values(S.clientes)).find(x=>x.nome===nome);if(novo){NP.cli=novo.id;NP.q='';rNovo()}};d.addEventListener('close',h)}}
   bindRes();
   const tr=$('#nptroca');if(tr)tr.onclick=()=>{NP.cli='';rNovo();setTimeout(()=>$('#npq')&&$('#npq').focus(),0)};
-  const rp=$('#nprep');if(rp)rp.onclick=()=>{NP.it=Object.assign({},last.itens);if(!NP.valMan&&last.valor)NP.val=String(last.valor).replace('.',',');rNovo()};
-  const upd=()=>{const L=npCalc();$('#npt').textContent=L.sac?`${L.sac} sacos · ${kg(L.cubo+L.escama)}`:'Nenhum saco ainda';if(!NP.valMan&&L.val){NP.val=L.val.toFixed(2).replace('.',',');$('#npval').value=NP.val}};
+  const rp=$('#nprep');if(rp)rp.onclick=()=>{NP.it=Object.assign({},last.itens);if(last.precos)NP.pr=Object.fromEntries(Object.entries(last.precos).map(([k,v])=>[k,String(v).replace('.',',')]));if(!NP.valMan&&last.valor)NP.val=String(last.valor).replace('.',',');rNovo()};
+  const upd=()=>{const L=npCalc();$('#npt').textContent=L.sac?`${L.sac} sacos · ${kg(L.cubo+L.escama)}`:'Nenhum saco ainda';if(!NP.valMan){NP.val=L.val?L.val.toFixed(2).replace('.',','):'';$('#npval').value=NP.val}medTxt()};
+  const medTxt=()=>{const L=npCalc(),v=num(NP.val),el=$('#npmed');if(!el)return;el.textContent=L.sac&&v?(NP.valMan?`${brl(v)} ÷ ${L.sac} sacos = ${brl(v/L.sac)} por saco (média)`:`Calculado pelo preço de cada saco${L.semPr?` · ${L.semPr} saco(s) sem preço`:''}`):'Coloque o preço de cada saco (no passo 2) ou só o valor total aqui.'};medTxt();
+  $$('[data-pr]').forEach(i=>i.oninput=()=>{NP.pr[i.dataset.pr]=i.value;NP.valMan=false;upd()});
   const setQ=(k,v)=>{v=Math.max(0,Math.round(v));if(v)NP.it[k]=v;else delete NP.it[k];const i=$(`[data-q="${k}"]`);if(i)i.value=v||'';upd()};
   $$('[data-inc]').forEach(b=>b.onclick=()=>setQ(b.dataset.inc,num(NP.it[b.dataset.inc])+1));
   $$('[data-dec]').forEach(b=>b.onclick=()=>setQ(b.dataset.dec,num(NP.it[b.dataset.dec])-1));
   $$('[data-q]').forEach(i=>i.oninput=()=>setQ(i.dataset.q,num(i.value)));
-  $('#npval').oninput=e=>{NP.val=e.target.value;NP.valMan=!!e.target.value};
+  $('#npval').oninput=e=>{NP.val=e.target.value;NP.valMan=!!e.target.value;if(!NP.valMan)upd();else medTxt()};
+  if(c&&!NP.valMan)upd();
   $('#npjan').oninput=e=>NP.jan=e.target.value;$('#npobs').oninput=e=>NP.obs=e.target.value;$('#npprio').onchange=e=>NP.prio=e.target.checked;
   const cn=$('#npcan');if(cn)cn.onclick=()=>{NP=null;location.hash='hoje'};
   const dl=$('#npdel');if(dl)dl.onclick=()=>{const p=S.pedidos[NP.edit];if(!p)return;del('pedidos',p.id);NP=null;location.hash='hoje';toast('Pedido apagado.',()=>put('pedidos',p.id,p))};
@@ -542,7 +592,7 @@ function rNovo(){
     if(!CM[NP.cli]){toast('Escolha o cliente primeiro.');return}
     const L=npCalc();if(!L.sac){toast('Coloque quantos sacos.');return}
     const old=NP.edit?S.pedidos[NP.edit]:null;
-    const p=Object.assign({},old||{id:uid(),status:'aberto',veiculo:'',criado:new Date().toISOString(),data:dia},{cliente:NP.cli,itens:Object.assign({},NP.it),cubo:L.cubo,escama:L.escama,valor:num(NP.val),janela:NP.jan.trim(),obs:NP.obs.trim(),prio:NP.prio});
+    const p=Object.assign({},old||{id:uid(),status:'aberto',veiculo:'',criado:new Date().toISOString(),data:dia},{cliente:NP.cli,itens:Object.assign({},NP.it),cubo:L.cubo,escama:L.escama,valor:num(NP.val),precos:Object.fromEntries(EMB.filter(e=>num(NP.it[e[0]])&&prOf(e[0])).map(e=>[e[0],prOf(e[0])])),janela:NP.jan.trim(),obs:NP.obs.trim(),prio:NP.prio});
     put('pedidos',p.id,p);const nome=CM[NP.cli].nome;
     if(NP.edit){NP=null;location.hash='hoje';toast('Pedido de '+nome+' atualizado.')}
     else{NP=npVazio();rNovo();window.scrollTo(0,0);toast(`Pedido de ${nome} salvo (${L.sac} sacos). Pode anotar o próximo.`,()=>del('pedidos',p.id))}};
@@ -567,6 +617,90 @@ function rMais(){
   </div>`;
   const mp=$('#mperf');if(mp)mp.onchange=()=>{$('#perfil').value=mp.value;$('#perfil').onchange({target:mp})};
   $('#msair').onclick=()=>$('#sair').click();
+}
+
+/* ===== v3: rota automática, tela do motorista, divisão por motorista, preço por saco ===== */
+const isDone=s=>s.p?s.p.status!=='aberto':!!(s.x&&s.x.feito);
+const wazeLink=c=>{const q=coordOf(c);return q?`https://waze.com/ul?ll=${q.lat},${q.lng}&navigate=yes`:'https://waze.com/ul?navigate=yes&q='+encodeURIComponent(temEnd(c)?c.end:c.nome)};
+const gmapsLink=c=>{const q=coordOf(c);return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(q?q.lat+','+q.lng:(temEnd(c)?c.end:c.nome))};
+const motDeV=vid=>{const v=S.veiculos[vid];if(!v)return null;const r=S.rotas[rid(dia,vid)]||{};return S.motoristas[r.motorista||v.motorista]||null};
+const nomeV=vid=>{const v=S.veiculos[vid];if(!v)return '';const m=motDeV(vid);return m?m.nome:v.nome};
+const sacosDe=p=>Object.values(p.itens||{}).reduce((a,q)=>a+num(q),0);
+
+/* geocodificação em segundo plano (só administração), sem atrapalhar quem está digitando */
+const limpaEnd=e=>String(e||'').replace(/^R\.\s/i,'Rua ').replace(/^Av\.\s/i,'Avenida ').replace(/^Al\.\s/i,'Alameda ').replace(/^Rod\.\s/i,'Rodovia ').replace(/^Pça\.?\s/i,'Praça ').replace(/^Est\.\s/i,'Estrada ').replace(/\s*\([^)]*\)/g,'');
+async function geocodeCli(c){
+  const e=limpaEnd(c.end),semB=e.replace(/ - [^,]+,/,',');
+  let q=await geocode(semB+', Brasil');if(q)return q;await new Promise(r=>setTimeout(r,1100));
+  return geocode(e.replace(/ - /g,', ')+', Brasil');
+}
+async function autoGeo(){
+  if(autoGeo.on||!FBM||!isAdm||!db)return;autoGeo.on=1;
+  const fila=CL.filter(c=>temEnd(c)&&!parseLL(c.coord)&&!c.geoFalhou);
+  for(const c of fila){try{const q=await geocodeCli(c),cur=Object.assign({},S.clientes[c.id]||c);
+      if(q){cur.coord=q.lat.toFixed(6)+', '+q.lng.toFixed(6);cur.geo='osm'}else cur.geoFalhou=true;
+      S.clientes[c.id]=cur;await db.collection('clientes').doc(c.id).set(JSON.parse(JSON.stringify(cur)))}catch(e){}
+    await new Promise(r=>setTimeout(r,1200))}
+}
+
+/* TELA DO MOTORISTA: uma entrega por vez */
+function motCard(v){
+  const I=rotaInfo(dia,v),st=I.st,open=st.filter(s=>!isDone(s)),done=st.filter(isDone),nx=open[0];
+  const pct=st.length?100*done.length/st.length:0,links=mapsLinks(open);
+  const nxHTML=s=>{const c=s.c,p=s.p,tel=c.tel?String(c.tel).replace(/[^\d+]/g,''):'';
+    return `<div class="nx"><div class="row" style="gap:6px"><span class="chip">Próxima · ${st.indexOf(s)+1} de ${st.length}</span>${p&&p.prio?'<span class="chip b">URGENTE</span>':''}${s.tipo==='x'?'<span class="chip w">parada extra</span>':''}</div>
+    <b class="nxn">${esc(c.nome)}</b>${p?`<div class="pit">${esc(itensTxt(p.itens)||kg(pkg(p)))}</div>`:''}
+    <div>${temEnd(c)?esc(c.end):'<span class="chip b">sem endereço: ligue para o escritório</span>'}</div>
+    ${(p&&p.janela)||c.janela?`<div class="sm">Recebe ${esc((p&&p.janela)||c.janela)}</div>`:''}${(p&&p.obs)||(s.x&&s.x.obs)?`<div class="sm">📝 ${esc(p?p.obs:s.x.obs)}</div>`:''}${c.pref?`<div class="sm">📍 ${esc(c.pref)}</div>`:''}
+    <div class="nxb"><a class="btn g" href="${wazeLink(c)}" target="_blank" rel="noopener">Waze</a><a class="btn g" href="${gmapsLink(c)}" target="_blank" rel="noopener">Google Maps</a>${tel?`<a class="btn g" href="tel:${esc(tel)}">📞 Ligar</a>`:''}</div>
+    <div class="nxb">${p?`<button class="ok" data-ok="${esc(p.id)}">✓ Entregue</button><button class="r" data-fail="${esc(p.id)}">Não entregue</button>`:`<button class="ok" data-xf="${esc(s.key)}">✓ Feito</button>`}</div></div>`};
+  return `<div class="card mcard" data-v="${esc(v.id)}"><div class="row"><h3 class="sp">🚚 ${esc(v.nome)} <span class="sm">${esc(v.placa||'')}</span></h3>${done.length?'':`<button class="s g" data-trocar="${esc(v.id)}">Trocar carro</button>`}</div>
+  <div class="cap"><i style="width:${pct}%"></i></div><div class="sm">${done.length} de ${st.length} feitas · ${kg(I.kgTot)} no carro</div>
+  ${nx?nxHTML(nx):(st.length?`<div class="nx"><b class="nxn">✓ Todas as entregas feitas</b><span>Pode voltar para a fábrica.</span>${cfg().fabrica?`<div class="nxb"><a class="btn g" href="https://waze.com/ul?navigate=yes&q=${encodeURIComponent(cfg().fabrica)}" target="_blank" rel="noopener">Waze até a fábrica</a></div>`:''}</div>`:'<div class="empty">Nenhuma entrega no seu carro hoje.</div>')}
+  ${open.length>1?`<p class="gl">Depois (${open.length-1})</p><ol class="mlist">${open.slice(1).map(s=>`<li><b>${esc(s.c.nome)}</b> <span class="sm">${esc(locTxt(s.c))}${s.p?' · '+esc(itensTxt(s.p.itens)):''}</span></li>`).join('')}</ol>`:''}
+  ${done.length?`<details style="margin-top:10px"><summary class="gl" style="cursor:pointer">Feitas (${done.length})</summary>${done.map(s=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line);gap:8px"><span class="sp"><b>${esc(s.c.nome)}</b> ${s.p?(s.p.status==='entregue'?`<span class="chip ok">✓ ${esc(s.p.hora||'')}</span>`:'<span class="chip b">não entregue</span>'):'<span class="chip ok">feito</span>'}</span>${s.p?`<button class="s g" data-${s.p.status==='entregue'?'ok':'fail'}="${esc(s.p.id)}">Desfazer</button>`:`<button class="s g" data-xf="${esc(s.key)}">Desfazer</button>`}</div>`).join('')}</details>`:''}
+  ${links.length?`<div class="row" style="margin-top:12px">${links.map((l,i)=>`<a class="btn g s" href="${l}" target="_blank" rel="noopener">Ver rota inteira no Maps${links.length>1?' '+(i+1):''}</a>`).join('')}</div>`:''}
+  ${st.length?cargaHTML(v,I):''}</div>`;
+}
+
+/* PREÇO POR SACO */
+function prOf(k){if(NP.pr&&NP.pr[k]!==undefined&&NP.pr[k]!=='')return num(NP.pr[k]);const c=CM[NP.cli];return num(((c&&c.precos)||{})[k])||num((cfg().precos||{})[k])}
+
+/* HOJE: dividir pedidos por motorista */
+const HJ={modo:false,sel:new Set()};
+
+/* comemoração do motorista e avisos para o escritório */
+function festa(nome,prox){
+  let f=$('#festa');if(!f){f=document.createElement('div');f.id='festa';document.body.appendChild(f);f.onclick=()=>f.classList.remove('on')}
+  const logo=($('.brand img')||{}).src||'';
+  f.innerHTML=`<div class="fbox">${logo?`<img src="${logo}" alt="Gelo Cristal">`:''}<b>Parabéns!</b><span>Você concluiu mais uma entrega${nome?' em <br><strong>'+esc(nome)+'</strong>':''}.</span>${prox?`<small>Próxima: ${esc(prox)}</small>`:'<small>Era a última. Pode voltar para a fábrica.</small>'}<em>Toque para continuar</em></div>`;
+  f.classList.add('on');try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}
+  clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('on'),4000);
+}
+function bip(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=bip.a||(bip.a=new A()),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.18)}catch(e){}}
+function avisar(e){
+  toast(String(e.texto||''));bip();try{navigator.vibrate&&navigator.vibrate(80)}catch(x){}
+  try{if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible')new Notification(e.tipo==='falhou'?'Entrega não realizada':'Entrega concluída',{body:String(e.texto||''),icon:($('.brand img')||{}).src||undefined,tag:'gc-'+(e.ts||'')})}catch(x){}
+}
+const avisoBox=()=>perfil!=='mot'&&'Notification' in window&&Notification.permission==='default'&&!pref.semAviso?`<div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sp">🔔 Receber aviso no celular quando um motorista concluir uma entrega?</span><button class="s" id="avsim">Ativar avisos</button><button class="s g" id="avnao">Agora não</button></div>`:'';
+function bindAviso(){const s=$('#avsim'),n=$('#avnao');if(s)s.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render()};if(n)n.onclick=()=>{pref.semAviso=1;savePref();render()}}
+
+/* motorista escolhe o carro a cada dia; pedido é atribuído ao motorista */
+const carroDoDia=(mid,d)=>{if(!mid)return '';d=d||dia;const v=Object.values(S.veiculos).find(v=>(S.rotas[rid(d,v.id)]||{}).motorista===mid);return v?v.id:''};
+const motDoPed=p=>{if(p.motorista&&S.motoristas[p.motorista])return p.motorista;if(p.veiculo&&S.veiculos[p.veiculo]){const r=S.rotas[rid(p.data,p.veiculo)]||{};return r.motorista||S.veiculos[p.veiculo].motorista||''}return ''};
+const nomeM=mid=>(S.motoristas[mid]||{}).nome||'';
+function atribuir(pid,mid){const p=S.pedidos[pid];if(!p)return;const np=Object.assign({},p,{motorista:mid||'',veiculo:mid?carroDoDia(mid,p.data):''});S.pedidos[pid]=np;put('pedidos',pid,np)}
+function escolherCarro(mid,vid){
+  Object.values(S.veiculos).forEach(v=>{const r=S.rotas[rid(dia,v.id)];if(v.id!==vid&&r&&r.motorista===mid)setRota(v.id,{motorista:''})});
+  if(vid)setRota(vid,{motorista:mid});
+  pedDia(dia).filter(p=>motDoPed(p)===mid||(p.motorista===mid)).forEach(p=>{if(p.veiculo!==vid){const np=Object.assign({},p,{motorista:mid,veiculo:vid||''});S.pedidos[p.id]=np;put('pedidos',p.id,np)}});
+}
+function carroPicker(me){
+  const vs=Object.values(S.veiculos).filter(v=>v.ativo!==false),meus=pedDia(dia).filter(p=>motDoPed(p)===me&&p.status==='aberto').length;
+  return `<div class="card sec nx" style="background:var(--card)"><b class="nxn">Com qual carro você vai sair hoje?</b>
+  <span class="sm">${meus?`Você tem ${meus} entrega(s) separadas para hoje.`:'Ainda não há entregas separadas para você hoje.'} Escolha o carro para ver a rota.</span>
+  <div class="cars">${vs.map(v=>{const r=S.rotas[rid(dia,v.id)]||{},outro=r.motorista&&r.motorista!==me?nomeM(r.motorista):'',manut=v.sit&&v.sit!=='Disponível';
+    return `<button class="carb" data-car1="${esc(v.id)}" ${outro||manut?'disabled':''}><b>${esc(v.nome)}</b><span>${esc(v.placa||'')}${outro?' · em uso por '+esc(outro):manut?' · '+esc(v.sit):''}</span></button>`}).join('')||'<p class="sm">Nenhum carro cadastrado. Avise o escritório.</p>'}</div></div>`;
 }
 
 /* PEDIDOS */
@@ -652,7 +786,7 @@ function vehCard(v,modo){
   <div class="cap ${cap&&I.kgTot>cap?'over':''}"><i style="width:${pct}%"></i></div>
   <div class="sm">${kg(I.kgTot)} de ${cap?kg(cap):'capacidade não informada'} ${cap&&I.kgTot>cap?'<span class="chip b">acima da capacidade</span>':''} · ${I.ent} entregas${I.st.length>I.ent?' · '+(I.st.length-I.ent)+' paradas extras':''}</div>
   ${I.st.length?sketch(I.st):''}
-  ${modo!=='mot'&&I.st.length>1?`<div class="row" style="margin:8px 0"><button data-opt="${esc(v.id)}">Ordenar rota inteligente</button><span class="sm sp">Respeita horário de recebimento e prioridade, depois a menor distância.</span></div>`:''}
+  ${modo!=='mot'&&I.st.length>1?`<div class="row" style="margin:8px 0;gap:8px">${(S.rotas[rid(dia,v.id)]||{}).manual?`<span class="chip w">ordem manual</span><button class="s" data-opt="${esc(v.id)}">Voltar à ordem automática</button>`:'<span class="chip ok">ordem automática: menor distância, urgentes primeiro</span>'}</div>`:''}
   ${(SC=>`<p class="sm" style="margin:6px 0">Saída ${esc(cfg().saida||'06:00')} · fim previsto ${hhmm(SC.fim)}${SC.late?` · <span class="chip b">${SC.late} fora do horário</span>`:''}</p>`+I.st.map((s,i)=>stopHTML(s,i,I.st.length,modo,SC.out[i])).join(''))(sched(I.st))||'<p class="sm">Sem paradas.</p>'}
   ${modo!=='mot'?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;min-height:32px">Incluir parada extra no meio da rota</summary>
     <div class="f" style="margin-top:8px" data-xform="${esc(v.id)}"><label class="w2">Nome<input data-xn placeholder="ex.: Abastecer no Posto X, buscar sacos"></label><label class="all">Endereço<input data-xe placeholder="Rua, número - bairro, cidade"></label>
@@ -674,15 +808,15 @@ function evento(vid,key,tipo){
 }
 function bindRoute(){
   const setP=(id,ch)=>put('pedidos',id,Object.assign({},S.pedidos[id],ch));
-  $$('[data-ok]').forEach(b=>b.onclick=()=>{const p=S.pedidos[b.dataset.ok],ja=p.status==='entregue';setP(p.id,{status:ja?'aberto':'entregue',hora:new Date().toTimeString().slice(0,5)});if(!ja)evento(p.veiculo,'p:'+p.id,'ok')});
-  $$('[data-fail]').forEach(b=>b.onclick=()=>{const p=S.pedidos[b.dataset.fail],ja=p.status==='falhou';setP(p.id,{status:ja?'aberto':'falhou'});if(!ja)evento(p.veiculo,'p:'+p.id,'falhou')});
+  $$('[data-ok]').forEach(b=>b.onclick=()=>{const p=S.pedidos[b.dataset.ok],ja=p.status==='entregue';const old=Object.assign({},p);setP(p.id,{status:ja?'aberto':'entregue',hora:new Date().toTimeString().slice(0,5)});if(!ja){evento(p.veiculo,'p:'+p.id,'ok');toast('Entrega marcada ✓',()=>put('pedidos',p.id,old));if(perfil==='mot'){const nx=stopsOf(dia,p.veiculo).find(s=>!isDone(s));festa((CM[p.cliente]||{}).nome,nx&&nx.c.nome)}}});
+  $$('[data-fail]').forEach(b=>b.onclick=()=>{const p=S.pedidos[b.dataset.fail],ja=p.status==='falhou';const old=Object.assign({},p);setP(p.id,{status:ja?'aberto':'falhou'});if(!ja){evento(p.veiculo,'p:'+p.id,'falhou');toast('Marcado como não entregue.',()=>put('pedidos',p.id,old))}});
   const vOf=el=>el.closest('[data-v]').dataset.v;
   $$('[data-xf]').forEach(b=>b.onclick=()=>{const v=vOf(b),r=S.rotas[rid(dia,v)]||{},xid=b.dataset.xf.slice(2),ex=Object.assign({},r.extras);const ja=ex[xid].feito;ex[xid]=Object.assign({},ex[xid],{feito:!ja,hora:new Date().toTimeString().slice(0,5)});setRota(v,{extras:ex});if(!ja)evento(v,'x:'+xid,'extra')});
-  $$('[data-mv]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.mv.split('|'),v=vOf(b),seq=stopsOf(dia,v).map(s=>s.key),i=seq.indexOf(k),j=i+ +d;if(j<0||j>=seq.length)return;[seq[i],seq[j]]=[seq[j],seq[i]];setRota(v,{seq})});
+  $$('[data-mv]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.mv.split('|'),v=vOf(b),seq=stopsOf(dia,v).map(s=>s.key),i=seq.indexOf(k),j=i+ +d;if(j<0||j>=seq.length)return;[seq[i],seq[j]]=[seq[j],seq[i]];setRota(v,{seq,manual:true});toast('Ordem manual: a rota não se reorganiza mais sozinha.')});
   $$('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm,v=vOf(b);if(k[0]==='p'){const p=S.pedidos[k.slice(2)];setP(p.id,{veiculo:''});toast('Pedido voltou para "sem veículo".',()=>setP(p.id,{veiculo:v}))}
     else{const r=S.rotas[rid(dia,v)],ex=Object.assign({},r.extras),old=ex[k.slice(2)];delete ex[k.slice(2)];setRota(v,{extras:ex});toast('Parada extra removida.',()=>{const e2=Object.assign({},(S.rotas[rid(dia,v)]||{}).extras);e2[k.slice(2)]=old;setRota(v,{extras:e2})})}});
-  $$('[data-opt]').forEach(b=>b.onclick=()=>{const v=b.dataset.opt,st=stopsOf(dia,v),before=st.map(s=>s.key),o=optimize(st);setRota(v,{seq:o.map(s=>s.key)});
-    const sem=st.filter(s=>!coordOf(s.c)).length;toast('Rota ordenada pela menor distância.'+(sem?` ${sem} parada(s) sem localização ficaram no fim.`:''),()=>setRota(v,{seq:before}))});
+  $$('[data-opt]').forEach(b=>b.onclick=()=>{const v=b.dataset.opt,st=stopsRaw(dia,v),before=st.map(s=>s.key),wasMan=!!(S.rotas[rid(dia,v)]||{}).manual;setRota(v,{manual:false,seq:stopsOf(dia,v).map(s=>s.key)});
+    const sem=st.filter(s=>!coordOf(s.c)).length;toast('Ordem automática pela menor distância.'+(sem?` ${sem} parada(s) sem localização ficaram no fim.`:''),()=>setRota(v,{seq:before,manual:wasMan}))});
   $$('[data-mot]').forEach(s=>s.onchange=()=>setRota(s.dataset.mot,{motorista:s.value}));
   const setMap=(attr,field)=>$$('['+attr+']').forEach(i=>i.onchange=()=>{const [v,e]=i.getAttribute(attr).split('|'),r=S.rotas[rid(dia,v)]||{},o=Object.assign({},r[field]);o[e]=Math.max(0,Math.round(num(i.value)));setRota(v,{[field]:o})});
   setMap('data-car','carga');setMap('data-vol','volta');
@@ -730,19 +864,21 @@ function rRotas(){
 /* MOTORISTA */
 function rMot(){
   const meu=FBM&&ME&&ME.motorista?S.motoristas[ME.motorista]:(myId&&Object.values(S.motoristas).find(m=>m.uid===myId));const ms=Object.values(S.motoristas).filter(m=>m.ativo!==false&&(isAdm||!m.uid||m.uid===myId)),me=meu?meu.id:(pref.mot&&S.motoristas[pref.mot]?pref.mot:'');
-  const vs=Object.values(S.veiculos).filter(v=>v.ativo!==false&&me&&((S.rotas[rid(dia,v.id)]||{}).motorista||v.motorista)===me);
+  const vs=Object.values(S.veiculos).filter(v=>me&&(S.rotas[rid(dia,v.id)]||{}).motorista===me);
   $('#view').innerHTML=`
   <div class="row"><h2 class="sp">Minha rota · ${dataBR(dia)}</h2><label ${meu&&!isAdm?'hidden':''}>Sou<select id="me"><option value="">Escolha seu nome…</option>${ms.map(m=>`<option value="${esc(m.id)}" ${me===m.id?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></label></div>
   ${FBM&&ME&&ME.role==='mot'?`<div class="note ${GPS==='ok'?'':'w'}" style="margin-top:14px" id="gpsn">${gpsTxt()}</div>`:''}
   ${FBM&&ME&&ME.role==='mot'&&!meu?'<div class="note w">Seu usuário ainda não foi ligado a um motorista. Peça para a administração.</div>':''}
   ${!ms.length?'<div class="note w" style="margin-top:14px">Nenhum motorista cadastrado ainda. A administração cadastra em Frota e motoristas.</div>':''}
-  ${me&&!vs.length?'<div class="card sec empty">Nenhuma rota sua neste dia.</div>':''}
-  <div class="veh big">${vs.map(v=>vehCard(v,'mot')).join('')}</div>
+  ${me&&!vs.length?carroPicker(me):''}
+  <div class="veh big">${vs.map(v=>motCard(v)).join('')}</div>
   ${me&&vs.length?`<form class="card sec f" id="fab"><h3 class="all">Registrar abastecimento</h3>
     <label>Veículo<select name="veiculo">${vs.map(v=>`<option value="${esc(v.id)}">${esc(v.nome)}</option>`).join('')}</select></label>
     <label>Litros<input name="litros" inputmode="decimal" required></label><label>Valor pago (R$)<input name="valor" inputmode="decimal" required></label>
     <label>Hodômetro (km)<input name="odo" inputmode="numeric"></label><label class="w2">Posto<input name="posto"></label><button>Salvar abastecimento</button></form>`:''}`;
   $('#me').onchange=e=>{const id=e.target.value;pref.mot=id;savePref();const m=S.motoristas[id];if(m&&!isAdm&&myId&&!m.uid){put('motoristas',id,Object.assign({},m,{uid:myId}));toast('Pronto. Este aparelho fica ligado ao seu nome.')}else render()};
+  $$('[data-car1]').forEach(b=>b.onclick=()=>{escolherCarro(me,b.dataset.car1);toast('Boa rota! Saindo com '+(S.veiculos[b.dataset.car1]||{}).nome+'.')});
+  $$('[data-trocar]').forEach(b=>b.onclick=()=>{if(!confirm('Trocar de carro? Suas entregas vão para o carro que você escolher.'))return;escolherCarro(me,'');render()});
   bindRoute();if(FBM&&ME&&ME.role==='mot')startGPS();
   const f=$('#fab');if(f)f.onsubmit=e=>{e.preventDefault();const fd=new FormData(f),a={id:uid(),data:dia,veiculo:fd.get('veiculo'),motorista:me,litros:num(fd.get('litros')),valor:num(fd.get('valor')),odo:num(fd.get('odo')),posto:String(fd.get('posto')||'').trim()};put('abast',a.id,a);toast('Abastecimento registrado.')};
 }
@@ -853,6 +989,8 @@ function editCli(c){
    <label>Telefone<input name="tel" value="${esc(c.tel)}" inputmode="tel"></label>
    <label>Horário de recebimento<input name="janela" value="${esc(c.janela)}" placeholder="ex.: 7h às 10h"></label>
    <label>Dias preferidos<input name="dias" value="${esc(c.dias)}" placeholder="ex.: seg, qua, sex"></label>
+   <p class="all gl" style="margin:6px 0 0">Preço por saco deste cliente (opcional)</p>
+   ${EMB.map(e=>`<label>${e[1]} (R$)<input name="pc_${e[0]}" inputmode="decimal" placeholder="${num((cfg().precos||{})[e[0]])?'padrão '+num((cfg().precos||{})[e[0]]).toFixed(2).replace('.',','):'0,00'}" value="${num((c.precos||{})[e[0]])?num(c.precos[e[0]]).toFixed(2).replace('.',','):''}"></label>`).join('')}
    <label class="all">Observações (acesso, doca, referência)<textarea name="obs">${esc(c.obs)}</textarea></label>
   </div>
   <label class="ck"><input type="checkbox" name="confirmado" ${c.confirmado?'checked':''}> Endereço confirmado com o cliente</label>
@@ -866,6 +1004,7 @@ function editCli(c){
     if(a==='del'){const old=S.clientes[c.id];del('clientes',c.id);d.close();toast('Cliente excluído.',()=>put('clientes',c.id,old));return}
     const fd=new FormData(e.target),n=Object.assign({},c);
     ['nome','cat','classe','rede','end','bairro','cidade','setor','coord','contato','tel','janela','dias','obs'].forEach(k=>n[k]=String(fd.get(k)||'').trim());
+    n.precos=Object.fromEntries(EMB.map(e=>[e[0],num(fd.get('pc_'+e[0]))]).filter(x=>x[1]>0));if(n.end!==c.end){delete n.geoFalhou}
     if(n.coord&&!parseLL(n.coord)){toast('Coordenadas inválidas. Use o formato -25.4450, -49.2150');return}
     n.confirmado=fd.get('confirmado')==='on';n.ativo=fd.get('ativo')==='on';n.editado=new Date().toISOString();
     if(n.end&&(n.sit==='PENDENTE'||n.sit==='INTERNO'))n.sit='MANUAL';
@@ -1006,7 +1145,7 @@ if(FBM)bootFB();else (async()=>{
   const got={};let rt;
   let evIni=false;
   COLS.forEach(col=>db.collection(col).onSnapshot(snap=>{
-      if(col==='eventos'){if(evIni&&perfil!=='mot')snap.docChanges().filter(c=>c.type==='added'&&!c.doc.metadata.hasPendingWrites).forEach(c=>{const e=c.doc.data();if(e&&e.data===today())toast(String(e.texto||''))});if(!snap.metadata.fromCache)evIni=true}
+      if(col==='eventos'){if(evIni&&perfil!=='mot')snap.docChanges().filter(c=>c.type==='added'&&!c.doc.metadata.hasPendingWrites).forEach(c=>{const e=c.doc.data();if(e&&e.data===today())avisar(e)});if(!snap.metadata.fromCache)evIni=true}
       const m={};snap.docs.forEach(d=>m[d.id]=d.data());S[col]=m;
       if(!snap.metadata.fromCache)got[col]=1;
       if(Object.keys(got).length===COLS.length&&!ok){ok=true;clearTimeout(timer);$('#status').className='note';$('#status').textContent='Dados salvos na nuvem e compartilhados com todos que têm acesso a este app.'}
@@ -1016,7 +1155,7 @@ if(FBM)bootFB();else (async()=>{
 function subscribe(cols){
   if(subOn)return;subOn=true;let rt,evIni=false;
   cols.forEach(col=>db.collection(col).onSnapshot(snap=>{
-    if(col==='eventos'){if(evIni&&perfil!=='mot')snap.docChanges().filter(c=>c.type==='added'&&!c.doc.metadata.hasPendingWrites).forEach(c=>{const e=c.doc.data();if(e&&e.data===today())toast(String(e.texto||''))});if(!snap.metadata.fromCache)evIni=true}
+    if(col==='eventos'){if(evIni&&perfil!=='mot')snap.docChanges().filter(c=>c.type==='added'&&!c.doc.metadata.hasPendingWrites).forEach(c=>{const e=c.doc.data();if(e&&e.data===today())avisar(e)});if(!snap.metadata.fromCache)evIni=true}
     const m={};snap.docs.forEach(d=>m[d.id]=d.data());S[col]=m;
     if(view()==='mapa'&&MAP&&(col==='posicoes'||col==='pedidos'||col==='rotas')){clearTimeout(rt);rt=setTimeout(()=>rMapa(),150);return}
     clearTimeout(rt);rt=setTimeout(()=>{const a=document.activeElement;if(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=date]),textarea')&&!$('#dlg').open&&a.value)return;if($('#dlg').open)return;render()},150)},
