@@ -118,6 +118,7 @@ pre,.scroll{overflow-x:auto}
 .qin{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px}.qin span{flex:1}.qin input{width:46%;font-size:30px;font-weight:800;text-align:center;min-height:64px}
 .prmini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.prmini>div{display:grid;gap:2px;padding:8px;border-radius:12px;background:var(--bg)}.prmini>div.ok{background:#D1FAE5}.prmini b{font-size:22px}.prmini small{font-size:13px;color:#64748b}.prmini span{font-size:12px;font-weight:700}
 .qrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.qrow>b{font-size:18px;min-width:34px;color:#0EA5E9}
+.tgl{display:flex;gap:12px;align-items:center;font-weight:400}.tgl input{width:26px;height:26px;flex:none}
 /* ===== layout simplificado ===== */
 body{font-size:16.5px}
 .dnav{display:flex;gap:6px;align-items:end}.dnav>button{background:#132F6B;color:#fff;min-width:44px;font-size:22px;padding:6px 10px}.dnav #dhoje{font-size:14px}
@@ -409,7 +410,7 @@ function rHome(){
 function render(){
   refreshCl();if(FBM&&!ME){rAuth();return}if(FBM&&ME.role==='pendente'){rEspera();return}if(!perfil){rHome();return}$('#status').hidden=false;$('.ctl').style.display='';const v=view();
   if(v!=='novo'&&NP&&NP.edit)NP=null;
-  const nk=(NAVK[perfil]||NAVK.adm),act=nk.includes(v)?v:'mais';document.body.classList.toggle('mnav',nk.length>1);
+  let nk=(NAVK[perfil]||NAVK.adm);if(perfil==='adm'&&fazProd())nk=['hoje','novo','producao','clientes','mais'];const act=nk.includes(v)?v:'mais';document.body.classList.toggle('mnav',nk.length>1);
   $('#nav').innerHTML=nk.length>1?nk.map(k=>`<a href="#${k}" ${k===act?'aria-current="page"':''} class="${k==='novo'?'nv':''}">${svgI(k)}<span>${NAVL[k]}</span></a>`).join(''):'';
   if(!nk.includes(v)&&nk.length>1)$('#view').dataset.sub='1';else delete $('#view').dataset.sub;
   ({hoje:rHoje,novo:rNovo,mais:rMais,mapa:rMapa,painel:rPainel,pedidos:rPedidos,rotas:rRotas,clientes:rClientes,custos:rCustos,cadastros:rCad,motorista:rMot,producao:rProd})[v]();
@@ -487,10 +488,12 @@ const IC={hoje:'<path d="M7 4v3M17 4v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-
  novo:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
  clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-3-1.6-5.2-4-5.8"/>',
  mais:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+ producao:'<path d="M12 3v7"/><path d="M8.5 7.5L12 11l3.5-3.5"/><rect x="4" y="13" width="16" height="8" rx="2"/><path d="M8 17h8"/>',
  motorista:'<rect x="2" y="7" width="12" height="9" rx="1.5"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.mais}</svg>`;
 const NAVK={adm:['hoje','novo','clientes','mais'],prod:['producao'],sec:['hoje','novo','clientes','mais'],mot:['motorista']};
-const NAVL={hoje:'Hoje',novo:'Novo pedido',clientes:'Clientes',mais:'Mais',motorista:'Minha rota'};
+const fazProd=()=>FBM?!!(ME&&ME.producao):!!pref.producao;
+const NAVL={producao:'Produção',hoje:'Hoje',novo:'Novo pedido',clientes:'Clientes',mais:'Mais',motorista:'Minha rota'};
 function impBox(){return FBM&&isAdm&&!Object.keys(S.clientes).length?`<div class="note w big" style="display:grid;gap:10px"><b style="font-size:17px">A lista de clientes está vazia.</b><span>Toque no botão e escolha o arquivo <b>clientes.json</b> para trazer os 320 clientes de uma vez.</span><label class="btn" style="justify-self:start">Importar clientes.json<input type="file" id="impcli2" accept=".json,application/json" hidden></label><span class="sm" id="impst"></span></div>`:''}
 function bindImp(){const ic=$('#impcli2');if(ic)ic.onchange=e=>{const f=e.target.files[0];if(f)importarClientes(f)}}
 
@@ -631,11 +634,16 @@ function rMais(){
    ${it('motorista','Tela do motorista','Ver o app como o motorista vê.')}
   </div>
   <div class="card sec" style="display:grid;gap:12px">
+   ${isAdm?`<label class="tgl"><input type="checkbox" id="mprod" ${fazProd()?'checked':''}><span><b>Também participo da produção</b><br><span class="sm">Coloca o botão Produção embaixo, para registrar as quedas.</span></span></label>`:''}
    ${isAdm?`<label>Ver o app como<select id="mperf">${[['adm','Administração (tudo)'],['mot','Motorista'],['prod','Produção']].map(([k,l])=>`<option value="${k}" ${perfil===k?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
    <button class="g" id="msair">${FBM?'Sair da conta':'Trocar perfil'}</button>
   </div>`;
   const mp=$('#mperf');if(mp)mp.onchange=()=>{$('#perfil').value=mp.value;$('#perfil').onchange({target:mp})};
   $('#msair').onclick=()=>$('#sair').click();
+  const mpr=$('#mprod');if(mpr)mpr.onchange=async()=>{const v=mpr.checked;
+    if(FBM){if(ME)ME.producao=v;render();try{await db.collection('usuarios').doc(myId).update({producao:v})}catch(e){toast('Não foi possível salvar.')}}
+    else{pref.producao=v;savePref();render()}
+    toast(v?'Pronto: o botão Produção está embaixo.':'Botão Produção tirado.')};
 }
 
 /* ===== v3: rota automática, tela do motorista, divisão por motorista, preço por saco ===== */
@@ -783,7 +791,7 @@ async function registrarQueda(){
   const n=Object.values(it).reduce((a,b)=>a+b,0);if(!n){toast('Digite quantos pacotes deu.');return}
   if(n>200&&!confirm(`${n} pacotes nessa queda? Confirma?`))return;
   const antes=EMBV.map(e=>[e[0],num((prodDia(dia).feito||{})[e[0]]),metaDe(dia,e[0])]);
-  const q={id:uid(),data:dia,t:new Date().toISOString(),uid:myId||'',nome:(ME&&ME.nome)||'Este aparelho',it,n};
+  const q={id:uid(),data:dia,t:new Date().toISOString(),uid:myId||'',nome:nomeP({nome:(ME&&ME.nome)||'Este aparelho'}),it,n};
   S.prodlog[q.id]=q;
   if(FBM&&db&&window.firebase)db.collection('prodlog').doc(q.id).set(q).catch(()=>toast('A queda não foi salva. Tente de novo.'));else lsSave();
   QD={};await mudaFeito(it,1);
@@ -791,13 +799,32 @@ async function registrarQueda(){
   const nq=quedasDoDia(dia).length;
   toast(bateu.length?`🎉 ${ordTxt(nq)} queda registrada. Meta de ${bateu.map(b=>EMB.find(e=>e[0]===b[0])[1]).join(' e ')} batida!`:`✓ ${ordTxt(nq)} queda registrada: ${n} pacotes às ${hmT(q.t)}.`);
 }
-async function desfazerQueda(id){
-  const q=S.prodlog[id];if(!q||!q.it)return;if(!confirm(`Apagar a queda das ${hmT(q.t)} (${q.n} pacotes)?`))return;
-  delete S.prodlog[id];
-  if(FBM&&db&&window.firebase)db.collection('prodlog').doc(id).delete().catch(()=>toast('Não foi possível apagar.'));else lsSave();
+async function desfazerQueda(id,sem){
+  const q=S.prodlog[id];if(!q||!q.it||q.apagado)return;if(!sem&&!confirm(`Apagar a queda das ${hmT(q.t)} (${q.n} pacotes)?`))return;
+  const ch={apagado:new Date().toISOString(),editadoPor:nomeP({uid:myId,nome:(ME&&ME.nome)||'Este aparelho'})};S.prodlog[id]=Object.assign({},q,ch);
+  if(FBM&&db&&window.firebase)db.collection('prodlog').doc(id).update(ch).catch(()=>toast('Não foi possível apagar.'));else lsSave();
   await mudaFeito(q.it,-1);toast('Queda apagada.');
 }
-const quedasDoDia=d=>Object.values(S.prodlog||{}).filter(e=>e.data===d&&e.it).sort((a,b)=>a.t.localeCompare(b.t));
+const nomeP=e=>{const u=e&&e.uid&&S.usuarios&&S.usuarios[e.uid];let n=(u&&u.nome)||(e&&e.nome)||'';if(n.includes('@'))n=n.split('@')[0];return n||'Sem nome'};
+function corrigirQueda(id){
+  const q=S.prodlog[id];if(!q||!q.it)return;
+  $('#dlgf').innerHTML=`<h3>Corrigir queda das ${hmT(q.t)}</h3><p class="sm" style="margin:0">Arrume a quantidade certa de pacotes.</p>
+   ${EMBV.map(e=>`<label class="qin"><span>${e[1]}</span><input name="q_${e[0]}" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${num(q.it[e[0]])||''}"></label>`).join('')}
+   <div class="row" style="gap:8px"><button value="del" class="g" style="color:#B91C1C">Apagar queda</button><span class="sp"></span><button value="x" class="g">Cancelar</button><button value="ok">Salvar</button></div>`;
+  const d=$('#dlg');d.showModal();
+  $('#dlgf').onsubmit=async ev=>{ev.preventDefault();const b=ev.submitter&&ev.submitter.value;
+    if(b==='x'){d.close();return}
+    if(b==='del'){if(!confirm(`Apagar a queda das ${hmT(q.t)}?`))return;d.close();await desfazerQueda(id,true);return}
+    const fd=new FormData($('#dlgf')),it={};EMBV.forEach(e=>{const v=Math.max(0,Math.round(num(fd.get('q_'+e[0]))));if(v)it[e[0]]=v});
+    const n=Object.values(it).reduce((a,b)=>a+b,0);if(!n){toast('Se não teve pacote, use Apagar queda.');return}
+    d.close();
+    const dif={};new Set(Object.keys(q.it).concat(Object.keys(it))).forEach(k=>{const x=num(it[k])-num(q.it[k]);if(x)dif[k]=x});
+    if(!Object.keys(dif).length){toast('Nada mudou.');return}
+    const ch={it,n,editado:new Date().toISOString(),editadoPor:nomeP({uid:myId,nome:(ME&&ME.nome)||'Este aparelho'}),orig:q.orig||q.it};const nq=Object.assign({},q,ch);S.prodlog[id]=nq;
+    if(FBM&&db&&window.firebase)db.collection('prodlog').doc(id).update(ch).catch(()=>toast('Não foi possível salvar a correção.'));else lsSave();
+    await mudaFeito(dif,1);toast(`Queda corrigida: ${n} pacotes.`)};
+}
+const quedasDoDia=d=>Object.values(S.prodlog||{}).filter(e=>e.data===d&&e.it&&!e.apagado).sort((a,b)=>a.t.localeCompare(b.t));
 function rProd(){
   watchLog();
   const ped=pedSacos(dia),pr=prodDia(dia),F=pr.feito||{},QS=quedasDoDia(dia);
@@ -810,18 +837,19 @@ function rProd(){
     <p class="sm" style="margin:2px 0 4px">Terminou de contar? Digite quantos pacotes deu e registre.</p>
     ${EMBV.map(e=>`<label class="qin"><span>${e[1]}</span><input data-qd="${e[0]}" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${QD[e[0]]||''}"></label>`).join('')}
     <button class="bigbtn" id="qreg">⬇ Registrar queda</button>
-    <span class="sm" style="text-align:center">Fica salvo com o horário do celular e o nome de ${esc((ME&&ME.nome)||'quem registrar')}.</span>
+    <span class="sm" style="text-align:center">Fica salvo com o horário do celular e o nome de ${esc(ME&&ME.nome?nomeP({uid:myId,nome:ME.nome}):'quem registrar')}.</span>
   </div>
   <div class="card prt ${tm&&tf>=tm?'ok':''}"><div><b>${tf}</b> <span>de ${tm} pacotes hoje</span></div><div class="cap" style="height:14px"><i style="width:${pc}%"></i></div>
     <div class="prmini">${EMBV.map(e=>{const k=e[0],m=metaDe(dia,k),f=num(F[k]);return `<div class="${m&&f>=m?'ok':''}"><b>${f}<small> / ${m}</small></b><span>${e[1].replace('Cubo ','')}${m&&f>=m?' ✓':m?' · faltam '+(m-f):''}</span></div>`}).join('')}</div>
     <span class="sm">Pedidos do dia: ${EMBV.map(e=>ped[e[0]]+' de '+e[1].replace('Cubo ','')).join(' · ')}</span></div>
-  ${QS.length?`<div class="card"><p class="gl" style="margin-top:0">Quedas do dia (${QS.length})</p>${QS.slice().reverse().map((q,i)=>{const j=QS.length-i,g=j>1?(new Date(q.t)-new Date(QS[j-2].t))/60000:null;return `<div class="qrow"><b>${ordTxt(j)}</b><span class="sp"><b>${hmT(q.t)}</b> · ${Object.keys(q.it).length===1?q.n+' pacotes de '+EMB.find(e=>e[0]===Object.keys(q.it)[0])[1].replace('Cubo ',''):q.n+' pacotes ('+EMBV.filter(e=>q.it[e[0]]).map(e=>q.it[e[0]]+'× '+e[1].replace('Cubo ','')).join(', ')+')'}<br><span class="sm">${esc(q.nome)}${g!==null?' · '+durTxt(g)+' depois da anterior':''}</span></span>${podeApagar(q)?`<button class="s g" data-qdel="${esc(q.id)}" aria-label="Apagar queda">✕</button>`:''}</div>`}).join('')}</div>`:''}
+  ${QS.length?`<div class="card"><p class="gl" style="margin-top:0">Quedas do dia (${QS.length})</p>${QS.slice().reverse().map((q,i)=>{const j=QS.length-i,g=j>1?(new Date(q.t)-new Date(QS[j-2].t))/60000:null;return `<div class="qrow"><b>${ordTxt(j)}</b><span class="sp"><b>${hmT(q.t)}</b> · ${Object.keys(q.it).length===1?q.n+' pacotes de '+EMB.find(e=>e[0]===Object.keys(q.it)[0])[1].replace('Cubo ',''):q.n+' pacotes ('+EMBV.filter(e=>q.it[e[0]]).map(e=>q.it[e[0]]+'× '+e[1].replace('Cubo ','')).join(', ')+')'}<br><span class="sm">${esc(nomeP(q))}${q.editado?(isAdm?`<br><span class="chip w" style="white-space:normal;display:inline-block;margin-top:4px;line-height:1.35">✎ corrigida por ${esc(q.editadoPor||'?')} às ${hmT(q.editado)} · era ${EMBV.filter(e=>(q.orig||{})[e[0]]).map(e=>q.orig[e[0]]+' de '+e[1].replace('Cubo ','')).join(', ')}</span>`:' · corrigida'):''}${g!==null?' · '+durTxt(g)+' depois da anterior':''}</span></span>${podeApagar(q)?`<button class="s g" data-qed="${esc(q.id)}">✎ Corrigir</button>`:''}</div>`}).join('')}</div>`:''}
+  ${isAdm&&(()=>{const A=Object.values(S.prodlog||{}).filter(e=>e.data===dia&&e.it&&e.apagado);return A.length})()?`<div class="card"><p class="gl" style="margin-top:0">Quedas apagadas</p>${Object.values(S.prodlog).filter(e=>e.data===dia&&e.it&&e.apagado).sort((a,b)=>a.t.localeCompare(b.t)).map(q=>`<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)"><s>${hmT(q.t)} · ${q.n} pacotes · ${esc(nomeP(q))}</s><br>apagada por ${esc(q.editadoPor||'?')} às ${hmT(q.apagado)}</div>`).join('')}</div>`:''}
   ${isAdm?ritmoHTML():''}
   ${isAdm?`<div class="card sec"><h3>Meta do dia</h3><p class="sm" style="margin:0 0 10px">Se ficar vazio, a meta é o total dos pedidos do dia.</p>
     <div class="g3">${EMBV.map(e=>`<label>${e[1]}<input data-meta="${e[0]}" inputmode="numeric" placeholder="${ped[e[0]]}" value="${(pr.meta||{})[e[0]]!==undefined&&(pr.meta||{})[e[0]]!==''?num(pr.meta[e[0]]):''}"></label>`).join('')}</div></div>`:''}`;
   $$('[data-qd]').forEach(i=>i.oninput=()=>{QD[i.dataset.qd]=i.value.replace(/\D/g,'')});
   $('#qreg').onclick=registrarQueda;
-  $$('[data-qdel]').forEach(b=>b.onclick=()=>desfazerQueda(b.dataset.qdel));
+  $$('[data-qed]').forEach(b=>b.onclick=()=>corrigirQueda(b.dataset.qed));
   $$('[data-meta]').forEach(i=>i.onchange=()=>{const pr=prodDia(dia),m=Object.assign({},pr.meta||{});if(i.value.trim()==='')delete m[i.dataset.meta];else m[i.dataset.meta]=Math.max(0,Math.round(num(i.value)));put('producao',dia,Object.assign({},pr,{data:dia,meta:m}));toast('Meta salva.')});
 }
 
@@ -835,9 +863,9 @@ function watchLog(){ // escuta só as quedas do dia escolhido e do anterior
 const hmT=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const durTxt=min=>{min=Math.max(0,Math.round(min));return min<60?min+' min':Math.floor(min/60)+'h'+(min%60?String(min%60).padStart(2,'0'):'')};
 function quedas(d){ // formato novo: cada registro é uma queda. Formato antigo (+1/+10): toques seguidos viram uma queda
-  const L=Object.values(S.prodlog||{}).filter(e=>e.data===d).sort((a,b)=>a.t.localeCompare(b.t)),Q=[];
-  L.forEach(e=>{if(e.it){Q.push({ini:e.t,fim:e.t,n:num(e.n),nome:e.nome,it:Object.assign({},e.it)});return}
-    const q=Q[Q.length-1];if(q&&q.velho&&new Date(e.t)-new Date(q.fim)<=180000&&q.nome===e.nome){q.n+=num(e.n);q.fim=e.t;q.it[e.k]=(q.it[e.k]||0)+num(e.n)}else Q.push({velho:1,ini:e.t,fim:e.t,n:num(e.n),nome:e.nome,it:{[e.k]:num(e.n)}})});
+  const L=Object.values(S.prodlog||{}).filter(e=>e.data===d&&!e.apagado).sort((a,b)=>a.t.localeCompare(b.t)),Q=[];
+  L.forEach(e=>{const nm=nomeP(e);if(e.it){Q.push({ini:e.t,fim:e.t,n:num(e.n),nome:nm,it:Object.assign({},e.it)});return}
+    const q=Q[Q.length-1];if(q&&q.velho&&new Date(e.t)-new Date(q.fim)<=180000&&q.nome===nm){q.n+=num(e.n);q.fim=e.t;q.it[e.k]=(q.it[e.k]||0)+num(e.n)}else Q.push({velho:1,ini:e.t,fim:e.t,n:num(e.n),nome:nm,it:{[e.k]:num(e.n)}})});
   return Q.filter(q=>q.n>0);
 }
 function ritmoHTML(){
@@ -861,7 +889,7 @@ function ritmoHTML(){
    <p class="gl" style="margin:0">Pacotes por hora</p>${svg}
    ${gaps.length&&gaps[mx]>med*1.5&&gaps[mx]>=20?`<div class="note w" style="margin-top:8px">Maior parada: <b>${durTxt(gaps[mx])}</b>, das ${hmT(Q[mx].fim)} às ${hmT(Q[mx+1].ini)}.</div>`:''}
    ${QA.length?`<p class="sm">Ontem: ${antTot} pacotes no dia todo, ${antAte} até as ${hmT(agora)}.</p>`:''}
-   <p class="gl">Quem produziu</p>${Object.entries(P).map(([n,p])=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><b class="sp">${esc(n)}</b><span class="sm">${hmT(p.ini)} – ${hmT(p.fim)} · ${p.n} pacotes · ${p.q} ${p.q===1?'queda':'quedas'}</span></div>`).join('')}
+   <p class="gl">Quem produziu</p>${Object.entries(P).map(([n,p])=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><b style="display:block;font-size:17px">${esc(n)}</b><span class="sm">${hmT(p.ini)} – ${hmT(p.fim)} · ${p.n} pacotes · ${p.q} ${p.q===1?'queda':'quedas'}</span></div>`).join('')}
 
   </div>`;
 }
