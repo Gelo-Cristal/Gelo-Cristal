@@ -1320,7 +1320,9 @@ function rCad(){
    <td>${id!==myId?`<button class="s r" data-udel="${esc(id)}">Remover</button>`:'<span class="sm">você</span>'}</td></tr>`).join('')}</tbody></table></div>`:''}
   <div class="card sec"><h3>Backup dos dados</h3><p class="sm">Guarde uma cópia toda semana. Os CSV abrem no Excel.</p>
    <div class="row"><button class="g" id="bkj">Baixar backup (JSON)</button><button class="g" id="bkc">Clientes (CSV)</button><button class="g" id="bkp">Pedidos (CSV)</button>
-   <label class="btn g">Restaurar backup<input type="file" id="bki" accept=".json,application/json" hidden></label></div></div>`;
+   <label class="btn g">Restaurar backup<input type="file" id="bki" accept=".json,application/json" hidden></label></div></div>
+  ${isAdm?`<div class="card sec"><h3>Zerar testes</h3><p class="sm">Apaga pedidos, cargas, rotas, avisos, produção e custos lançados. Clientes, usuários, motoristas, veículos e parâmetros continuam. Pode usar quantas vezes quiser.</p>
+   <div class="row"><button class="r" id="zerar">Zerar dados de teste</button></div></div>`:''}`;
   $('#fcfg').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const ll=String(fd.get('fabLL')).trim();if(ll&&!parseLL(ll)){toast('Coordenadas inválidas.');return}
     put('config','geral',{fabrica:String(fd.get('fabrica')).trim(),fabLL:ll,diesel:num(fd.get('diesel')),fixo:num(fd.get('fixo')),desgaste:num(fd.get('desgaste')),fator:num(fd.get('fator'))||1.3,pedMin:num(fd.get('pedMin')),saida:String(fd.get('saida')||'06:00'),vel:num(fd.get('vel'))||30,serv:num(fd.get('serv'))||10,volta:fd.get('volta')==='on',precos:Object.fromEntries(EMB.map(e=>[e[0],num(fd.get('pr_'+e[0]))]))});toast('Parâmetros salvos.')};
   $('#fveic').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),v={id:uid(),nome:String(fd.get('nome')).trim(),placa:String(fd.get('placa')).trim(),cap:num(fd.get('cap')),kml:num(fd.get('kml'))||6,refrig:fd.get('refrig')==='on',ativo:true,motorista:''};put('veiculos',v.id,v);toast('Veículo adicionado.')};
@@ -1333,12 +1335,42 @@ function rCad(){
   $$('[data-at]').forEach(i=>i.onchange=()=>{const [col,id]=i.dataset.at.split('|');put(col,id,Object.assign({},S[col][id],{ativo:i.checked}))});
   $$('[data-del]').forEach(b=>b.onclick=()=>{const [col,id]=b.dataset.del.split('|'),o=S[col][id];del(col,id);toast('Excluído.',()=>put(col,id,o))});
   const csv=rows=>rows.map(r=>r.map(x=>{const s=String(x??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n');
+  if($('#zerar'))$('#zerar').onclick=zerarTestes;
   $('#bkj').onclick=()=>{const o={versao:2,gerado:new Date().toISOString()};COLS.forEach(c=>o[c]=S[c]);save('gelo-cristal-backup-'+today()+'.json',JSON.stringify(o,null,1),'application/json')};
   $('#bkc').onclick=()=>save('gelo-cristal-clientes-'+today()+'.csv','﻿'+csv([['Código','Nome','Categoria','Tratamento','Rede','Endereço','Bairro','Cidade','Região','Confirmado','Coordenadas','Contato','Telefone','Janela','Observações']].concat(CL.map(c=>[c.id,c.nome,c.cat,SET[c.classe||''],c.rede,c.end,c.bairro,c.cidade,REG[c.setor||''],c.confirmado?'sim':'não',c.coord,c.contato,c.tel,c.janela,c.obs]))),'text/csv');
   $('#bkp').onclick=()=>save('gelo-cristal-pedidos-'+today()+'.csv','﻿'+csv([['Data','Código','Cliente','Sacos','Kg','Valor','Janela','Veículo','Situação','Obs']].concat(Object.values(S.pedidos).sort((a,b)=>a.data.localeCompare(b.data)).map(p=>[p.data,p.cliente,(CM[p.cliente]||{}).nome,itensTxt(p.itens),pkg(p),String(num(p.valor)).replace('.',','),p.janela,(S.veiculos[p.veiculo]||{}).nome,ST[p.status],p.obs]))),'text/csv');
   $('#bki').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const j=JSON.parse(await fl.text());let n=0;
     for(const col of COLS)for(const [id,o] of Object.entries(j[col]||{}))if(o&&typeof o==='object'){await put(col,id,o);n++}
     toast(n+' registros restaurados.')}catch(err){toast('Arquivo de backup inválido.')}};
+}
+/* Zerar testes: apaga só o movimento; cadastros (clientes, usuários, motoristas, veículos, config) ficam */
+const ZG=[['zped','Pedidos, cargas, rotas e avisos',['pedidos','cargas','rotas','eventos','posicoes']],['zprod','Produção, quedas e metas',['producao','prodlog']],['zcus','Abastecimentos e manutenções',['abast','manut']]];
+function zerarTestes(){
+  if(!isAdm){toast('Só a Administração pode zerar.');return}
+  $('#dlgf').innerHTML=`<h3>Zerar dados de teste</h3><p class="sm">Escolha o que apagar. Clientes, usuários, motoristas, veículos e parâmetros não são tocados.</p>
+   ${ZG.map(g=>`<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="${g[0]}" checked style="width:auto"> ${g[1]}</label>`).join('')}
+   <p class="sm" style="margin-top:12px">Não dá para desfazer. Se quiser guardar uma cópia, baixe o backup antes.</p>
+   <label>Digite ZERAR para confirmar<input name="conf" autocomplete="off" autocapitalize="characters"></label>
+   <div class="row" style="margin-top:12px"><button value="x" class="g" id="zcan">Cancelar</button><button class="r" id="zok">Zerar agora</button></div>`;
+  $('#dlg').showModal();
+  $('#zcan').onclick=ev=>{ev.preventDefault();$('#dlg').close()};
+  $('#dlgf').onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(ev.target);
+    if(String(fd.get('conf')||'').trim().toUpperCase()!=='ZERAR'){toast('Digite ZERAR para confirmar.');return}
+    const cols=ZG.filter(g=>fd.get(g[0])==='on').flatMap(g=>g[2]);
+    if(!cols.length){toast('Nada marcado para apagar.');return}
+    const b=$('#zok');b.disabled=true;b.textContent='Apagando…';
+    let n=0,falhou=[];
+    for(const col of cols){
+      if(!db){n+=Object.keys(S[col]||{}).length;S[col]={};continue}
+      try{const sn=await db.collection(col).get();const ds=sn.docs;
+        for(let i=0;i<ds.length;i+=400){const bt=db.batch();ds.slice(i,i+400).forEach(d=>bt.delete(d.ref));await bt.commit();n+=Math.min(400,ds.length-i)}
+        S[col]={};
+      }catch(e){falhou.push(col)}
+    }
+    if(!db)lsSave();
+    $('#dlg').close();render();
+    toast(falhou.length?`${n} registros apagados. Sem permissão para apagar: ${falhou.join(', ')}.`:(n?`Pronto: ${n} registros de teste apagados.`:'Não havia nada para apagar.'));
+  };
 }
 async function save(filename,text,type){
   try{const dl=await claude.use('downloads');if(dl){await dl.save({filename,data:new Blob([text],{type})});return}}catch(e){if(e&&(e.name==='AbortError'||e.code==='cancelled'))return}
