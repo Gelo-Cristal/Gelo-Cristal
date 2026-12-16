@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gelo Cristal Logística</title>
 <meta name="claude:search" content="Aplicativo logístico de uma fábrica de gelo em cubo: cadastro de clientes por bairro e tratamento, veículos e motoristas, pedidos por embalagem, rotas com ordem automática por horário e prioridade, encaixe de pedidos urgentes, paradas extras, carga por veículo, custo por entrega, combustível e manutenção. Tem telas para quem recebe pedidos, para a administração e para o motorista. Visual azul-marinho e azul-gelo. Também conhecido como roteirizador, gestão de frota ou controle de entregas.">
-<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="Gelo Cristal"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0B1F4B">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="Gelo Cristal"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0B1F4B">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
 <style>
@@ -339,6 +339,34 @@ nav .nvm{display:none}nav>u{display:none}
 .ml .mav+.sp>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .voltar{display:inline-flex;align-items:center;margin:0 0 14px;padding:0 16px 0 12px;min-height:40px;border-radius:20px;background:light-dark(#E3F5FE,#173A80);color:light-dark(#075985,#CBF2FF);font-size:14.5px;font-weight:600}
 @media(min-width:801px){.mt{grid-template-columns:repeat(4,minmax(0,1fr))}.mv{max-width:440px}}
+/* ===== ajustes do iPhone: fundo azul atrás de tudo, conteúdo claro por cima, tela até o fim ===== */
+body{background:#0B1F4B;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+@media(display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}body{min-height:min(100lvh,calc(100dvh + env(safe-area-inset-top)))}}
+main{flex:1 0 auto;width:100%;max-width:none;margin:-26px 0 0;background:var(--bg);padding:48px max(4vw,16px,calc((100% - 1240px)/2 + 4vw)) 64px}
+body.auth main{margin:0;padding:0}
+@media(max-width:800px){main{padding:44px 16px 64px}body.mnav main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
+body.mnav #status.note:not(.w){display:none}
+/* régua de dias mais leve */
+.brand img{height:50px}.hd{padding-bottom:6px}
+.dbar{padding:4px 10px 10px;border-radius:0 0 22px 22px}
+.dias{--i:0;margin:0 auto}
+.dias>i{width:var(--w);padding:0;display:grid;justify-items:center;transform:translateX(calc(var(--i)*var(--w)))}
+.dias>i::before{width:min(46px,calc(var(--w) - 4px));border-radius:16px;background:#fff}
+.dias button{height:62px;gap:5px;border-radius:16px}
+.dias span{font-size:11.5px;font-weight:500}.dias b{font-size:18px;font-weight:600;font-variant-numeric:normal;letter-spacing:-.01em}
+.dias .hj span{font-weight:700}.dias [aria-pressed=true] span{font-weight:700}.dias [aria-pressed=true] b{font-weight:700}
+.dias u{width:16px;height:3px;border-radius:2px}.dias u::before{border-radius:2px}
+#calb,#dhoje{min-height:40px;font-size:13.5px;font-weight:600}#calb svg{width:18px;height:18px}
+@media(max-width:359px){.brand img{height:44px}}
+@media(max-width:600px){.avt{flex:1 1 100%!important}}
+/* tela Hoje */
+.hjt{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}.hjt h2{font-size:26px;font-weight:700}.hjt span{font-size:15px;color:var(--mut)}
+.tt{display:grid;grid-template-columns:1fr 1fr .8fr 1.5fr;margin-top:14px;padding:14px 4px;background:var(--card);border:1px solid var(--line);border-radius:20px;text-align:center}
+.tt div{padding:0 2px}.tt div+div{border-left:1px solid var(--line)}
+.tt b{display:block;font-size:clamp(15px,4.6vw,20px);font-weight:700;line-height:1.2;white-space:nowrap;letter-spacing:-.02em}.tt span{display:block;font-size:clamp(11px,3.1vw,12.5px);color:var(--mut);white-space:nowrap}
+.hjn{min-height:52px!important;font-size:16.5px!important;font-weight:600!important;border-radius:18px!important;margin-top:12px;gap:8px}
+.hjv{display:grid;justify-items:center;gap:4px;margin-top:12px;padding:30px 20px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px}
+.hjv .mi{margin-bottom:8px;color:light-dark(#0284C7,#7DD3FC)!important}.hjv b{font-weight:600;font-size:16px}.hjv span{font-size:14px;color:var(--mut)}.hjv button{margin-top:12px;border-radius:20px;font-weight:600}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>window.FB_CONFIG={apiKey:"AIzaSyAgcQJetF0n1c76aItieHQ_vKMF9XCk7gQ",authDomain:"gelo-cristal-3f4a1.firebaseapp.com",projectId:"gelo-cristal-3f4a1",storageBucket:"gelo-cristal-3f4a1.firebasestorage.app",messagingSenderId:"907485952402",appId:"1:907485952402:web:320a52b1cc68499b5d294b"};</script>
@@ -711,6 +739,7 @@ function rHoje(){
   const val=ps.reduce((a,p)=>a+num(p.valor),0),sacos=ps.reduce((a,p)=>a+sacosDe(p),0);
   const cgs=cargasDia(dia),cgIds=new Set(cgs.map(c=>c.id));
   const soltos=ps.filter(p=>!cgIds.has(p.carga)),soltAb=soltos.filter(p=>p.status==='aberto'),soltDone=soltos.filter(p=>p.status!=='aberto');
+  const dx=new Date(dia+'T12:00:00'),sem=dx.toLocaleDateString('pt-BR',{weekday:'long'}),dm=dx.toLocaleDateString('pt-BR',{day:'numeric',month:'long'}),rel=dia===today()?'Hoje':dia===addDia(today(),1)?'Amanhã':dia===addDia(today(),-1)?'Ontem':'',tit=rel||sem.charAt(0).toUpperCase()+sem.slice(1),sub=rel?sem+', '+dm:dm;
   if(HJ.modo&&!soltAb.length){HJ.modo=false;HJ.sel.clear()}
   const card=p=>{const c=CM[p.cliente]||{nome:'(cliente removido)'},sel=HJ.sel.has(p.id);
     return `<article class="pc ${p.status} ${HJ.modo?'selm':''} ${sel?'sel':''}" data-card="${esc(p.id)}">${HJ.modo?`<span class="ck2">${sel?'✓':''}</span>`:''}<div class="pch"><b>${esc(c.nome)}</b>${p.valor?`<span class="pv">${brl(num(p.valor))}</span>`:''}</div>
@@ -720,10 +749,10 @@ function rHoje(){
     <div>${p.prio?'<span class="chip b">URGENTE</span> ':''}${temEnd(c)?'':'<span class="chip w">sem endereço</span> '}${p.status==='entregue'?`<span class="chip ok">✓ Entregue${p.hora?' às '+esc(p.hora):''}${motDoPed(p)?' por '+esc(nomeM(motDoPed(p))):''}</span>`:''}${p.status==='falhou'?'<span class="chip b">Não entregue</span>':''}</div>
     ${HJ.modo?'':`<div class="pact">${p.status==='aberto'?`<button class="ok" data-hok="${esc(p.id)}">✓ Entregue</button><button class="g" data-hfa="${esc(p.id)}">Não entregou</button>`:`<button class="g" data-hab="${esc(p.id)}">Voltar para "a entregar"</button>`}<button class="g" data-hed="${esc(p.id)}">Editar</button></div>`}</article>`};
   $('#view').innerHTML=`${impBox()}${avisoBox()}
-  <div class="row"><h2 class="sp" style="text-transform:capitalize">${esc(diaTxt(dia))}</h2></div>
-  <div class="tots"><div><b>${ab.length}</b><span>a entregar</span></div><div><b>${ok.length}</b><span>entregues</span></div><div><b>${sacos}</b><span>sacos</span></div><div><b>${brl(val)}</b><span>total</span></div></div>
-  ${HJ.modo?'':'<a class="btn bigbtn" href="#novo">＋ Anotar novo pedido</a>'}
-  ${!ps.length?`<div class="card empty" style="margin-top:14px"><p style="margin:0 0 10px">Nenhum pedido anotado neste dia.</p>${pedDia(prevDia(dia)).length?`<button class="g" id="hrep">Copiar os ${pedDia(prevDia(dia)).length} pedidos do dia anterior</button>`:''}</div>`:''}
+  <div class="hjt"><h2>${tit}</h2><span>${sub}</span></div>
+  <div class="tt"><div><b>${ab.length}</b><span>a entregar</span></div><div><b>${ok.length}</b><span>entregues</span></div><div><b>${sacos}</b><span>sacos</span></div><div><b>${brl(val)}</b><span>total</span></div></div>
+  ${HJ.modo?'':'<a class="btn bigbtn hjn" href="#novo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Anotar novo pedido</a>'}
+  ${!ps.length?`<div class="hjv"><span class="mi">${svgI('hoje')}</span><b>Nenhum pedido neste dia</b><span>O que você anotar aparece aqui.</span>${pedDia(prevDia(dia)).length?`<button class="g" id="hrep">Copiar os ${pedDia(prevDia(dia)).length} pedidos do dia anterior</button>`:''}</div>`:''}
   ${soltAb.length?`<div class="row" style="margin-top:22px"><h3 class="sp" style="margin:0;font-size:18px">Pedidos fora de carga (${soltAb.length})</h3><button class="${HJ.modo?'g':''}" id="hdiv">${HJ.modo?'Cancelar':'📦 Montar carga'}</button></div>
    ${HJ.modo?'<p class="sm" style="margin:6px 0 0">Toque nos pedidos que vão no mesmo caminhão e depois em <b>Criar carga</b> embaixo.</p>':''}
    <div class="pl" style="margin-top:10px">${soltAb.map(card).join('')}</div>`:(ps.length&&!cgs.length?'':'')}
@@ -756,7 +785,7 @@ function cgCard(cg,ms){const L=pedsCarga(cg.id),feitas=L.filter(p=>p.status!=='a
 function rCargas(){
   const cgs=cargasDia(dia),ms=Object.values(S.motoristas).filter(m=>m.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const soltos=pedDia(dia).filter(p=>p.status==='aberto'&&!(p.carga&&S.cargas[p.carga])).length;
-  $('#view').innerHTML=`<div class="row"><h2 class="sp" style="text-transform:capitalize">Cargas · ${esc(diaTxt(dia))}</h2></div>
+  $('#view').innerHTML=`<div class="row"><h2 class="sp">Cargas · ${esc(diaTxt(dia))}</h2></div>
   ${soltos?`<a class="note w" href="#hoje" style="display:block;text-decoration:none;margin-top:10px">${soltos} pedido(s) ainda fora de carga. <b>Montar carga →</b></a>`:''}
   ${cgs.length?`<div class="pl" style="margin-top:12px">${cgs.map(c=>cgCard(c,ms)).join('')}</div>`:`<div class="card empty" style="margin-top:14px"><p style="margin:0 0 10px">Nenhuma carga montada neste dia.</p><a class="btn" href="#hoje">Montar carga na tela Hoje</a></div>`}`;
   $$('[data-cgm]').forEach(s=>s.onchange=()=>{const cg=S.cargas[s.dataset.cgm];setCargaMot(cg.id,s.value);toast(s.value?`Carga ${cg.num} com ${nomeM(s.value)}.${carroDoDia(s.value,cg.data)?'':' Agora escolha o caminhão.'}`:`Carga ${cg.num} livre: o primeiro motorista que pegar leva.`)});
@@ -783,6 +812,7 @@ function resumoDias(){
 }
 const clsDia=(d,x,h)=>(x?(perfil==='prod'?'tem':!x.ab?'tem fim':d<h?'tem atr':'tem'):'')+(d===h?' hj':'');
 const falaDia=(d,x,h)=>(d===h?'Hoje, ':'')+new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+(x?`, ${x.n} ${x.n===1?'pedido':'pedidos'}${perfil==='prod'?'':`, ${x.ok} ${x.ok===1?'entregue':'entregues'}`}`:'');
+function rgLarg(){const el=$('#dias'),W=Math.min(el.parentNode.clientWidth-20,1200);if(W<100)return;const v=innerWidth>800?15:7,w=Math.floor(W/v)+'px';if(el.style.getPropertyValue('--w')!==w||el.dataset.v!=v){el.dataset.v=v;el.style.setProperty('--w',w);el.style.width=parseInt(w)*v+'px'}}
 function rgCentro(suave){const el=$('#dias'),b=el.children[RG.i+1];if(!b||!el.clientWidth)return;
   el.scrollTo({left:b.offsetLeft-(el.clientWidth-b.offsetWidth)/2,behavior:suave&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'})}
 function rgMes(){ // mês do dia que está no meio da régua, e o botão Hoje quando hoje saiu de vista
@@ -798,7 +828,7 @@ function updDia(){
   for(let k=0;k<RG.n;k++){const b=el.children[k+1],d=b.dataset.d,x=R[d],g=perfil+(x?x.n+'/'+x.ok+'/'+x.ab:'');if(RG.sig[k]===g)continue;RG.sig[k]=g;
     b.className=clsDia(d,x,h)+' '+b.dataset.w;b.style.setProperty('--p',x&&perfil!=='prod'?Math.round(100*(x.n-x.ab)/x.n)+'%':'0%');b.setAttribute('aria-label',falaDia(d,x,h))}
   if(i!==RG.i){const v=el.children[RG.i+1];if(RG.i>=0&&v){v.setAttribute('aria-pressed','false');v.tabIndex=-1}
-    const b=el.children[i+1];b.setAttribute('aria-pressed','true');b.tabIndex=0;RG.i=i;el.firstChild.style.transform=`translateX(${i*100}%)`;rgCentro(!novo);
+    const b=el.children[i+1];b.setAttribute('aria-pressed','true');b.tabIndex=0;RG.i=i;el.style.setProperty('--i',i);rgLarg();rgCentro(!novo);
     if(novo)requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('go')))}
   rgMes();
 }
@@ -839,7 +869,7 @@ function rNovo(){
   const grp=t=>EMB.filter(e=>e[3]===t).map(e=>`<div class="stp"><span>${e[1]}<input class="prin" data-pr="${e[0]}" inputmode="decimal" placeholder="R$ por saco" aria-label="Preço por saco de ${e[1]}" value="${esc(NP.pr[e[0]]!==undefined?NP.pr[e[0]]:(x=>x?x.toFixed(2).replace('.',','):'')(prOf(e[0])))}"></span><button type="button" class="g" data-dec="${e[0]}" aria-label="Menos ${e[1]}">−</button><input data-q="${e[0]}" inputmode="numeric" value="${num(NP.it[e[0]])||''}" placeholder="0" aria-label="Sacos de ${e[1]}"><button type="button" class="g" data-inc="${e[0]}" aria-label="Mais ${e[1]}">+</button></div>`).join('');
   $('#view').innerHTML=`${impBox()}
   <div class="row"><h2 class="sp">${NP.edit?'Editar pedido':'Novo pedido'}</h2>${NP.edit?'<button class="g s" id="npcan">Cancelar</button>':''}</div>
-  <p class="sm" style="margin:4px 0 0;font-size:15px">Para <b style="text-transform:capitalize">${esc(diaTxt(dt))}</b>${NP.edit?'':' · troque o dia no topo da tela'}</p>
+  <p class="sm" style="margin:4px 0 0;font-size:15px">Para <b>${esc(diaTxt(dt))}</b>${NP.edit?'':' · troque o dia no topo da tela'}</p>
   <section class="card sec"><h3>1. Cliente</h3>
    ${c?`<div class="csel"><div><b>${esc(c.nome)}</b><div class="sm">${esc(temEnd(c)?c.end:locTxt(c))}${c.janela?' · recebe '+esc(c.janela):''}</div>${last?`<div class="sm">Último pedido (${dataBR(last.data)}): ${esc(itensTxt(last.itens)||kg(pkg(last)))}</div>`:''}</div><button type="button" class="g s" id="nptroca">Trocar</button></div>
      ${last&&!Object.keys(NP.it).some(k=>num(NP.it[k]))?`<button type="button" class="g" id="nprep" style="width:100%;margin-top:10px">↻ Repetir o último pedido</button>`:''}`
@@ -1004,7 +1034,7 @@ function avisar(e){
   toast(String(e.texto||''));bip();try{navigator.vibrate&&navigator.vibrate(80)}catch(x){}
   try{if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible')new Notification(e.tipo==='falhou'?'Entrega não realizada':'Entrega concluída',{body:String(e.texto||''),icon:($('.brand img')||{}).src||undefined,tag:'gc-'+(e.ts||'')})}catch(x){}
 }
-const avisoBox=()=>perfil!=='mot'&&'Notification' in window&&Notification.permission==='default'&&!pref.semAviso?`<div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sp">🔔 Receber aviso no celular quando um motorista concluir uma entrega?</span><button class="s" id="avsim">Ativar avisos</button><button class="s g" id="avnao">Agora não</button></div>`:'';
+const avisoBox=()=>perfil!=='mot'&&'Notification' in window&&Notification.permission==='default'&&!pref.semAviso?`<div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sp avt">🔔 Receber aviso no celular quando um motorista concluir uma entrega?</span><button class="s" id="avsim">Ativar avisos</button><button class="s g" id="avnao">Agora não</button></div>`:'';
 function bindAviso(){const s=$('#avsim'),n=$('#avnao');if(s)s.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render()};if(n)n.onclick=()=>{pref.semAviso=1;savePref();render()}}
 
 /* motorista escolhe o carro a cada dia; pedido é atribuído ao motorista */
@@ -1127,7 +1157,7 @@ function rProd(){
   const tm=EMBV.reduce((a,e)=>a+metaDe(dia,e[0]),0),tf=EMBV.reduce((a,e)=>a+num(F[e[0]]),0),pc=tm?Math.min(100,Math.round(100*tf/tm)):0;
   const ult=QS[QS.length-1],desde=ult?(Date.now()-new Date(ult.t))/60000:null;
   const podeApagar=q=>isAdm||(q.uid&&q.uid===myId)||!FBM;
-  $('#view').innerHTML=`<h2 style="text-transform:capitalize;margin-bottom:4px">Produção · ${esc(diaTxt(dia))}</h2>
+  $('#view').innerHTML=`<h2 style="margin-bottom:4px">Produção · ${esc(diaTxt(dia))}</h2>
   <div class="card prq">
     <div class="row"><h3 class="sp" style="margin:0">${ordTxt(QS.length+1)} queda</h3>${ult&&dia===today()?`<span class="chip ${desde>40?'w':''}">última há ${durTxt(desde)}</span>`:''}</div>
     <p class="sm" style="margin:2px 0 4px">Terminou de contar? Digite quantos pacotes deu e registre.</p>
@@ -1859,7 +1889,7 @@ const setDia=d=>{dia=d;render()};
  el.onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;if(b.dataset.d===dia)rgCentro(true);else setDia(b.dataset.d)};
  el.onkeydown=e=>{const n={ArrowLeft:-1,ArrowRight:1}[e.key];if(!n)return;e.preventDefault();setDia(addDia(dia,n));el.children[RG.i+1].focus({preventScroll:true})};
  el.addEventListener('scroll',()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{tk=false;rgMes()})},{passive:true});
- let lw=0;new ResizeObserver(()=>{const w=el.clientWidth;if(w&&w!==lw){rgCentro(false);rgMes()}lw=w}).observe(el);
+ let lw=0;new ResizeObserver(()=>{const w=el.parentNode.clientWidth;if(w&&w!==lw){rgLarg();rgCentro(false);rgMes()}lw=w}).observe(el.parentNode);
  $('#dhoje').onclick=()=>{if(dia===today())rgCentro(true);else setDia(today())};
  $('#calb').onclick=()=>{calM=dia.slice(0,7);rCal();cal.showModal();const s=cal.querySelector('[aria-pressed=true]');if(s)s.focus({preventScroll:true})};
  cal.onclick=e=>{if(e.target===cal){const r=cal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cal.close();return}
